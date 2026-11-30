@@ -1,0 +1,23 @@
+# Lotes e relatórios de cada execução não entram no repositório
+lotes/*
+!lotes/.gitkeep
+
+# A memória da skill fica no Drive (ID Anjos/_Skill conteúdos em lote), não aqui
+/aprendizados.md
+
+# Artes, fotos e vídeos
+*.ai
+*.png
+*.jpg
+*.jpeg
+*.psd
+*.tif
+*.heic
+*.HEIC
+*.pdf
+*.mov
+*.MOV
+*.mp4
+
+# macOS
+.DS_Store

@@ -1,0 +1,188 @@
+{
+  "lote": "Anjos Nova Mutum - Janeiro (card 17txe6ym6a7)",
+  "arquivo_base": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/12 DEZ - Conteúdos/Cuiabá/post base.ai",
+  "logo": "G:/Meu Drive/Ampliar Digital/02. Clientes/_Materiais Gerais - Anjos/ID Anjos/logo_anjos_colchoes/Logo Anjos-02.png",
+  "posts": [
+    {
+      "numero": "01", "titulo": "Biancco", "clickup_id": "17txe6ym6a8",
+      "pasta_saida": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 01 - Biancco",
+      "slides": [
+        {
+          "foto": "", "foto_ia": true,
+          "foto_nota": "Biancco no cenário da loja de Cuiabá, no mesmo padrão de fotos deles (pastas do Drive no comentário do card)",
+          "gradientes": [{ "lado": "topo", "altura": 540, "opacidade": 72 }, { "lado": "base", "altura": 270, "opacidade": 65 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "centro", "y": 150, "textos": [
+              { "texto": "Biancco.", "fonte": "classy", "tamanho": 160 },
+              { "texto": "Quem sente, sabe.", "fonte": "light", "tamanho": 52, "espaco": 30 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "02", "titulo": "Quarto bonito também descansa", "clickup_id": "17txe6ym6a9",
+      "pasta_saida": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 02 - Quarto bonito também descansa",
+      "slides": [
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 02 - Quarto bonito também descansa/IMG_0517.png",
+          "gradientes": [{ "lado": "topo", "altura": 620, "opacidade": 78 }, { "lado": "base", "altura": 270, "opacidade": 65 }],
+          "blocos": [
+            { "nome": "Título capa", "alinhar": "esquerda", "y": 140, "textos": [
+              { "texto": "4 decisões de design", "fonte": "light", "tamanho": 56 },
+              { "texto": "que mudam o seu sono", "fonte": "classy", "tamanho": 84 },
+              { "texto": "em 2027.", "fonte": "light", "tamanho": 56 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 02 - Quarto bonito também descansa/9A2B66A9-633B-4C8A-BC80-00EFB3C97DC5.png",
+          "gradientes": [{ "lado": "base", "altura": 620, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Decisão 1", "alinhar": "esquerda", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "1. A cabeceira estofada", "fonte": "bold", "tamanho": 58 },
+              { "texto": "Além de linda, acolhe as costas na hora de ler\ne deixa o quarto com cara de abraço.", "fonte": "light", "tamanho": 38, "espaco": 28 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 02 - Quarto bonito também descansa/8DB77044-2122-426E-A7B4-3027DFE3B1F5.png",
+          "gradientes": [{ "lado": "base", "altura": 620, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Decisão 2", "alinhar": "esquerda", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "2. Uma paleta que acalma", "fonte": "bold", "tamanho": 58 },
+              { "texto": "Tons neutros, terrosos e suaves pedem descanso.\nDeixe as cores fortes para os detalhes.", "fonte": "light", "tamanho": 38, "espaco": 28 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 02 - Quarto bonito também descansa/66319BB8-EA5D-4EFB-8587-6AB52CFBE4A3.png",
+          "gradientes": [{ "lado": "base", "altura": 620, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Decisão 3", "alinhar": "esquerda", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "3. Luz quente e indireta à noite", "fonte": "bold", "tamanho": 58 },
+              { "texto": "Abajur e arandela no lugar da luz branca do teto\navisam o corpo que o dia acabou.", "fonte": "light", "tamanho": 38, "espaco": 28 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 02 - Quarto bonito também descansa/0B9439EB-AEA6-4404-8C15-95BF139B2B3A.png",
+          "gradientes": [{ "lado": "base", "altura": 620, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Decisão 4", "alinhar": "esquerda", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "4. Tecidos que convidam ao toque", "fonte": "bold", "tamanho": 58 },
+              { "texto": "Roupa de cama de fibra natural, manta e almofadas\nna medida: textura também é conforto.", "fonte": "light", "tamanho": 38, "espaco": 28 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "03", "titulo": "Atualitta", "clickup_id": "17txe6ym6aa",
+      "pasta_saida": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 03 - Atualitta",
+      "slides": [
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 03 - Atualitta/9878A0C6-B874-427F-96CB-F61BF38A2E1C.png",
+          "gradientes": [{ "lado": "topo", "altura": 540, "opacidade": 74 }, { "lado": "base", "altura": 270, "opacidade": 65 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "centro", "y": 150, "textos": [
+              { "texto": "Atualitta", "fonte": "classy", "tamanho": 170 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "04", "titulo": "Retrátil, modular ou com chaise?", "clickup_id": "17txe6ym6ab",
+      "pasta_saida": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 04 - Retrátil, modular ou com chaise",
+      "slides": [
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/Backup Criativos Clientes/Anjos Franchising/3. Fotos/02. Sofás/BORNEO/BORNEO-005 extended.jpg",
+          "enquadramento": { "zoom": 1, "foco_x": 0.5, "foco_y": 0.6 },
+          "gradientes": [{ "lado": "base", "altura": 640, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Título capa", "alinhar": "centro", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "Retrátil, sofá-cama", "fonte": "light", "tamanho": 62 },
+              { "texto": "ou com chaise?", "fonte": "classy", "tamanho": 124 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/12 DEZ - Conteúdos/Nova Mutum/Post 01 - Sofá Petri/Petri.png",
+          "enquadramento": { "x": -0.0444, "y": -0.0201, "largura": 1.0459 },
+          "gradientes": [{ "lado": "topo", "altura": 560, "opacidade": 74 }, { "lado": "base", "altura": 560, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "centro", "y": 140, "textos": [
+              { "texto": "Retrátil e reclinável", "fonte": "light", "tamanho": 46 },
+              { "texto": "Petri", "fonte": "classy", "tamanho": 150 }
+            ] },
+            { "nome": "Apoio", "alinhar": "centro", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "Para quem quer esticar as pernas e reclinar\nno fim do dia sem abrir mão de um visual leve,\nde braços finos e minimalista.", "fonte": "light", "tamanho": 36 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 04 - Retrátil, modular ou com chaise/36C4450F-2258-4855-A39C-CD4D2431E3BA.png",
+          "gradientes": [{ "lado": "topo", "altura": 560, "opacidade": 76 }, { "lado": "base", "altura": 520, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "centro", "y": 140, "textos": [
+              { "texto": "Sofá-cama", "fonte": "light", "tamanho": 46 },
+              { "texto": "Pietro", "fonte": "classy", "tamanho": 150 }
+            ] },
+            { "nome": "Apoio", "alinhar": "centro", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "Para quem gosta de espaço e receber visitas:\nabre e transforma a sua sala em um quarto.", "fonte": "light", "tamanho": 36 }
+            ] }
+          ]
+        },
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/Backup Criativos Clientes/Anjos Franchising/3. Fotos/02. Sofás/BORNEO/BORNEO-004 extended.jpg",
+          "enquadramento": { "zoom": 1, "foco_x": 0.5, "foco_y": 0.5 },
+          "gradientes": [{ "lado": "topo", "altura": 560, "opacidade": 74 }, { "lado": "base", "altura": 560, "opacidade": 82 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "centro", "y": 140, "textos": [
+              { "texto": "Retrátil com chaise", "fonte": "light", "tamanho": 46 },
+              { "texto": "Borneo", "fonte": "classy", "tamanho": 150 }
+            ] },
+            { "nome": "Apoio", "alinhar": "centro", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "Para a família que divide o sofá:\nassento retrátil, chaise para deitar\ne almofadas soltas no encosto.", "fonte": "light", "tamanho": 36 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "05", "titulo": "Poltrona Bissa", "clickup_id": "17txe6ym6ac",
+      "pasta_saida": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 05 - Poltrona Bissa",
+      "slides": [
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 05 - Poltrona Bissa/A1B0D99E-92A5-4FFD-A70F-E9D3E4872C6B.png",
+          "gradientes": [{ "lado": "base", "altura": 660, "opacidade": 84 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "esquerda", "ancora": "base", "y": 1150, "textos": [
+              { "texto": "Uma das metas de 2027 é", "fonte": "light", "tamanho": 54 },
+              { "texto": "ler mais.", "fonte": "classy", "tamanho": 128 },
+              { "texto": "Poltronas Anjos: feitas para os seus momentos.", "fonte": "light", "tamanho": 34, "espaco": 34 }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": "06", "titulo": "Quem faz Nova Mutum crescer merece descansar", "clickup_id": "17txe6ym6ad",
+      "pasta_saida": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 06 - Quem faz Nova Mutum crescer merece descansar",
+      "slides": [
+        {
+          "foto": "G:/Meu Drive/Ampliar Digital/02. Clientes/Anjos - Cuiabá & Região/03 - Editáveis Conteúdos/01 JAN - Conteúdos/Nova Mutum/Post 06 - Quem faz Nova Mutum crescer merece descansar/IMG_3729.png",
+          "gradientes": [{ "lado": "topo", "altura": 640, "opacidade": 80 }, { "lado": "base", "altura": 270, "opacidade": 65 }],
+          "blocos": [
+            { "nome": "Título", "alinhar": "esquerda", "y": 140, "textos": [
+              { "texto": "O momento de investir", "fonte": "light", "tamanho": 56 },
+              { "texto": "no seu descanso", "fonte": "classy", "tamanho": 116 },
+              { "texto": "começou.", "fonte": "light", "tamanho": 56 }
+            ] }
+          ]
+        }
+      ]
+    }
+  ]
+}
