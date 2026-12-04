@@ -5,7 +5,7 @@ description: Gera os posts de conteúdo (feed estático e carrossel) da Anjos Co
 
 # Conteúdos Anjos em lote: ClickUp → prévia → JSON → Illustrator (Windows e macOS)
 
-Fluxo: ID do card → ler posts, anexos e comentários → pasta no Drive → fotos na pasta de cada post → **prévia para o humano corrigir** → `lotes/lote - <data>.json` → `rodar_conteudos.ps1` (Windows) ou `rodar_conteudos.sh` (macOS) gera um `.ai` por post → relatar → **gravar o que foi aprendido**.
+Fluxo: ID do card → ler posts, anexos e comentários → pasta no Drive → fotos em `assets` de cada post → **imagens com IA geradas e já aplicadas** → **prévia para o humano corrigir** → `lotes/lote - <data>.json` → `rodar_conteudos.ps1` (Windows) ou `rodar_conteudos.sh` (macOS) gera um `.ai` por post → relatar → **gravar o que foi aprendido**.
 
 O arquivo gerado é uma primeira versão dentro do padrão. O chefe de design ajusta e exporta. Quanto mais perto do padrão sair, menos ajuste — por isso a skill aprende com cada correção.
 
@@ -63,15 +63,74 @@ Para o ID recebido:
 G:\Meu Drive\Ampliar Digital\02. Clientes\<Cliente>\03 - Editáveis Conteúdos\<MM MMM - Conteúdos>\[<Unidade>\]Post NN - Título\post NN.ai
 ```
 
+- **Pasta `assets`**: toda imagem usada no post fica em `Post NN - Título\assets\` — anexos do card, fotos convertidas, cópia das fotos do banco/Drive que entraram na arte, referências enviadas à IA e a imagem gerada (`<Produto> EXTENDED IA (Cliente).png` + `.ia.txt`). Na raiz da pasta do post fica só o `post NN.ai`. O `foto` do JSON aponta sempre para `assets`.
 - Achar a pasta do cliente casando o nome da lista do ClickUp (sem acento/caixa). Unidades agrupadas têm subpasta (ex.: `Anjos - Cuiabá & Região\...\Nova Mutum`). Não achou ou achou mais de uma → perguntar.
 - Pasta do post: `Post NN - <título curto>` — a parte do nome do card antes de `|`, sem `? : / \ * " < > |`.
 - `post base.ai`: procurar na pasta do mês; se não houver, usar o mais recente de um mês anterior do mesmo cliente (ver `aprendizados.md`). Tem de ser 1080×1350 com a prancheta em (0,0).
-- **Anexos**: `clickup_download_task_attachment` e baixar na hora com `curl.exe -s -f -o` (macOS: `curl`) para a pasta do post, com o nome original (a URL vale ~5 min e uma vez só).
-- **HEIC**: converter para PNG na pasta do post. Windows: `ffmpeg -hide_banner -loglevel error -y -i "X.HEIC" -frames:v 1 -update 1 "X.png"`. macOS: `sips -s format png "X.HEIC" --out "X.png"` (já vem no sistema).
-- **Link de pasta do Drive**: `get_file_metadata` + `search_files` (`parentId = '<id>'`) para saber o nome e o conteúdo; depois achar o caminho local na raiz do Drive e vincular o original, sem copiar.
+- **Anexos**: `clickup_download_task_attachment` e baixar na hora com `curl.exe -s -f -o` (macOS: `curl`) para `assets`, com o nome original (a URL vale ~5 min e uma vez só).
+- **HEIC**: converter para PNG em `assets`. Windows: `ffmpeg -hide_banner -loglevel error -y -i "X.HEIC" -frames:v 1 -update 1 "X.png"`. macOS: `sips -s format png "X.HEIC" --out "X.png"` (já vem no sistema).
+- **Link de pasta do Drive**: `get_file_metadata` + `search_files` (`parentId = '<id>'`) para saber o nome e o conteúdo; depois achar o caminho local na raiz do Drive e **copiar para `assets`** só as fotos que entram no post ou servem de referência (não a pasta inteira).
 - **Olhar as fotos antes de diagramar**: gerar miniaturas numa pasta temporária (Windows: `ffmpeg -i foto -vf scale=420:-1 mini.jpg`; macOS: `sips -Z 420 foto --out mini.jpg`) e ler. Decidir, por foto: onde está o espaço negativo, onde ficam nome bordado/etiqueta/rosto (não cobrir), e o enquadramento.
-- **Imagem que depende de IA** (montagem, troca de cenário): não gerar. O slide sai com quadro verde neon e a instrução do card em `foto_nota`.
-- Post sem foto nenhuma: quadro verde neon também (`"foto": ""`), nunca bloquear o lote por isso.
+- **Imagem que depende de IA** (montagem, troca de cenário, ambientação): gerar conforme a seção 2A. Só fica com quadro verde neon (instrução do card em `foto_nota`) quando a verificação da conexão falha, quando a imagem é elaborada demais ou quando as duas tentativas não servem.
+- Post sem foto nenhuma e sem pedido de imagem: quadro verde neon (`"foto": ""`), nunca bloquear o lote por isso.
+
+## 2A. Imagem com IA (Codex + plano do ChatGPT)
+
+A imagem é gerada pelo **Codex instalado no computador, logado com a conta do ChatGPT** — consome os limites do plano, **nunca API key**. O modelo `gpt-6.2-astra` recebe o pedido, reescreve num prompt elaborado e chama o gerador de imagem (`image_gen`). Tudo passa pelo script fixo `scripts/gerar_imagem.ps1`; não chamar o Codex de outro jeito e não escrever script avulso. **Por enquanto só Windows**; no macOS a imagem com IA fica em quadro verde.
+
+### Verificação antes de gerar (obrigatória, em todo lote que tenha imagem com IA)
+
+Esse caminho pela assinatura não é uma API estável: o app Codex atualiza sozinho e o executável, o login ou o nome do modelo podem mudar. Por isso, **antes da primeira geração de cada lote**:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\gerar_imagem.ps1" -Verificar
+```
+
+Confere, sem gastar créditos: (1) o `codex.exe` da versão instalada hoje; (2) que ele responde; (3) que o login é "ChatGPT" e não API key; (4) que o modelo existe na lista do Codex; (5) que a ferramenta de imagem está presente. O script repete essa verificação sozinho a cada geração e retira `OPENAI_API_KEY` do processo.
+
+- `STATUS: OK` → pode gerar.
+- `FALHA` (código de saída 2) → **não gerar nenhuma imagem**: todas as imagens com IA do lote saem com quadro verde, o lote segue normalmente e o usuário é avisado com a linha de falha. Nunca contornar com API key, outro modelo ou outro serviço sem o usuário pedir.
+- `AVISO` → pode gerar; relatar o aviso.
+- **A primeira imagem do lote é o teste real.** Se ela falhar (código 3), parar as gerações, deixar as demais em quadro verde e avisar. Causa e correção vão para `aprendizados.md` seção 5, e a correção vai no `gerar_imagem.ps1`.
+
+### Montar o pedido
+
+1. Ler `banco-de-prompts-ia.md` (no Drive, na mesma pasta do `aprendizados.md`) e escolher a **situação** que corresponde ao que o card pede. Usar o prompt do banco, trocando só o que está entre `<>`. Escrever prompt novo só quando nenhuma situação serve — e avisar na prévia.
+2. **Referências sempre que existirem**: foto do produto (anexo do card, banco de fotos), foto do cenário (pasta citada nos comentários), foto de estilo. O prompt cita cada uma pelo número ("imagem 1", "imagem 2") e diz o papel dela. Olhar as referências antes (miniaturas) e escolher as que mostram melhor o produto.
+3. Fidelidade do produto vai escrita no prompt, com a frase do banco (ex.: "Utilize o colchão da imagem 1 de referência anexada mantendo ao máximo sua consistência e características, mantendo ao máximo os detalhes de costura e bordado").
+4. **Cama em cena nova (situações 2 e 3 do banco): gerar antes o guia de perspectiva em blocos** e usá-lo como **imagem 1, a base** do pedido. A IA erra a posição da cabeceira quando só recebe texto e fotos:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\guia_perspectiva.ps1" -Saida "<pasta do post>\assets\guia perspectiva.png" -Vista direita -Formato storys -AlturaColchao <m> -AlturaBox <m>
+   ```
+
+   `-Vista` = lado do quadro em que aparece a frente (pé) do colchão: `esquerda`, `direita` ou `frente`; escolher igual à foto oficial do produto. `-LarguraCama` / `-ComprimentoCama` em metros (padrão king 1,93 × 2,03; queen 1,58 × 1,98; casal 1,38 × 1,88; solteiro 0,88 × 1,88). No guia, a face laranja é o pé (onde fica o bordado) e o bloco azul é a cabeceira, encostada na parede. O pedido diz o que cada bloco vira e manda não deixar vestígio dos blocos (modelo no banco, situação 2).
+5. Pedir o espaço negativo de que a diagramação precisa (ex.: "parede lisa no terço superior").
+6. Imagem **muito elaborada** (várias pessoas, montagem com muitos elementos, algo que o banco marca como "só humano"): não tentar por conta própria. Perguntar na prévia se o humano indica o prompt ou gera manualmente; quadro verde enquanto isso.
+
+### Gerar e conferir
+
+**Logo depois da análise do card, sem esperar aprovação**: assim que o briefing, os comentários e as fotos de um post foram lidos, a requisição de imagem é feita e o resultado já entra no post (`foto` do JSON). A prévia (seção 4) mostra a imagem pronta. Para cada imagem:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\gerar_imagem.ps1" -PromptArquivo "<temp>\prompt post NN.txt" -Referencias "<guia>;<produto>;<cenário>" -Proporcao "9:16" -Tamanho 1080x1920 -Saida "<pasta do post>\assets\<Produto> EXTENDED IA (Cliente).png"
+```
+
+- Prompt gravado em arquivo UTF-8 numa pasta temporária. `-Referencias` separadas por `;`, na ordem citada no prompt. Carrossel: acrescentar ` slide N` ao nome.
+- **Formato único: storys 9:16** (decisão do usuário, 04/12/2026). O gerador entrega 941×1672 e `-Tamanho 1080x1920` amplia. A mesma imagem serve ao feed: **não criar arquivo recortado** — enquadrar por zoom dentro da máscara com `enquadramento: {zoom, foco_x, foco_y}` no slide do JSON (partida: `zoom 1, foco_x 0.5, foco_y 0.456`). Zonas do modelo `expandir foto.psd`: produto (e no máximo a cabeceira) entre x 140 e 940; maior parte do produto em y 640–1280.
+- **Nome**: `<Produto> EXTENDED IA.png`; com ` (Cliente)` no fim quando a referência veio do banco de fotos de um cliente. **Banco de fotos**: copiar a imagem (e o `.ia.txt`) para a pasta do produto em `_Materiais Gerais - AnjosBanco de Fotos` **só depois da primeira aprovação humana** do post.
+- ~1,5 min por imagem. Cada geração gasta os limites do plano 3–5× mais rápido que um turno normal: **no máximo 2 tentativas por imagem**.
+- Ao lado da imagem, em `assets`, fica o `.ia.txt` de mesmo nome: referências, pedido e o prompt que o modelo realmente enviou ao gerador. Não apagar — é a matéria-prima do banco de prompts.
+- **Olhar a imagem gerada** (miniatura) antes de usar: produto fiel à referência (formato, cor, bordado, costura, etiqueta), sem texto/logotipo inventado, sem deformação, com o espaço para o texto. Não serve → ajustar o prompt uma vez e gerar de novo (apagar a anterior). Continuou ruim → quadro verde, e a tentativa vai para o relatório.
+- Serviu → o caminho da imagem entra em `foto` no JSON, e o slide é diagramado como qualquer foto.
+
+### Depois da revisão humana
+
+A imagem inaceitável é identificada na revisão do post e trocada manualmente pelo designer. Quando o usuário contar o que aconteceu (ou no passo "Aprender com os finais"):
+
+- gravar em `aprendizados.md` seção 9: qual imagem foi trocada, qual situação do banco foi usada, por quê foi trocada e o que resolveu;
+- preencher a linha `REVISAO HUMANA` do `.ia.txt` daquela imagem;
+- atualizar `banco-de-prompts-ia.md` (seção "Registro de uso" + selo da situação): situação aprovada sem retoque sobe de selo; pedido que falhou recebe a correção ou vai para a seção "Não tentar sozinha". Se o humano gerou manualmente com um prompt próprio, pedir o prompt e guardar no banco.
 
 ## 3. Diagramar (decisões que vão no JSON)
 
@@ -91,7 +150,8 @@ Antes de gravar o JSON, mostrar por post, em texto curto:
 - formato e nº de slides;
 - o texto de cada slide **como vai sair**, com a quebra e a fonte de cada linha;
 - a foto de cada slide (nome do arquivo) e onde o texto entra (topo/base, esquerda/centro);
-- quadros verdes (imagem com IA / sem foto) com a instrução do card;
+- imagem com IA **já gerada**: a instrução do card, a situação do banco usada, as referências (nome dos arquivos), o caminho da imagem e o que conferir nela (ex.: letras pequenas do bordado) — o humano pode pedir outra versão ou dizer "essa eu gero"; o resultado da verificação da conexão;
+- quadros verdes (sem foto, ou IA que não será gerada) com o motivo;
 - só as dúvidas que mudam a arte: foto que falta e não tem instrução, erro de digitação evidente (pedir o "sim"), duas leituras possíveis de um mesmo briefing.
 
 Não listar como dúvida o que `aprendizados.md` já resolveu. O humano corrige só o que a leitura não captou da intenção do produtor. **Cada correção dele é gravada em `aprendizados.md` antes de seguir** (seção "Autoaprendizado"). Gravar o JSON só depois da aprovação.
@@ -159,7 +219,7 @@ bash ./scripts/rodar_conteudos.sh --json "./lotes/lote - <data>.json" --previa "
 - **Conferência em uma passada só:** as prévias (JPEG 540 px) saem na pasta temporária, nunca na pasta de produção. Juntar em folhas de contato (`ffmpeg ... hstack`; no Mac sem `ffmpeg`, ler as prévias uma a uma) e olhar uma vez. Não reabrir os `.ai` para conferir.
 - Tratar os `AVISOS` antes de entregar: `passa da margem lateral` / `invade a faixa da logo` → ajustar tamanho ou quebra no JSON; `GLIFO AUSENTE` → tirar o trecho da fonte; `GRADIENTE fora do esperado` → parar e investigar o gerador.
 - Para corrigir um post: ajustar o JSON, apagar só aquele `.ai`, rodar de novo. **Registrar a causa em `aprendizados.md`** para o próximo lote já sair certo.
-- Relatar ao usuário: posts gerados com o caminho, quadros verdes pendentes, o que ficou para ajuste manual e o que foi gravado nos aprendizados.
+- Relatar ao usuário: posts gerados com o caminho, **imagens geradas com IA (post, situação do banco, nº de tentativas) para ele conferir na revisão**, quadros verdes pendentes, o que ficou para ajuste manual e o que foi gravado nos aprendizados.
 
 ## 7. Autoaprendizado (a parte mais importante)
 
@@ -211,15 +271,19 @@ Quando `aprendizados.md` passar de ~200 linhas, consolidar: juntar itens repetid
 ├── scripts/rodar_conteudos.ps1 / .sh   executa o lote no Illustrator (Windows / macOS)
 ├── scripts/inspecionar.ps1 / .sh + inspecionar_ai.jsx   estrutura de um .ai (somente leitura)
 ├── scripts/medir_textos.jsx + medir_textos.sh   posição real dos textos de um final (somente leitura)
+├── scripts/gerar_imagem.ps1      imagem com IA pelo Codex + plano do ChatGPT (verifica a conexão, gera, registra) — só Windows
+├── scripts/guia_perspectiva.ps1  guia em blocos (cabeceira, colchão, parede, piso) para a IA acertar a posição da cama — só Windows
 ├── scripts/_ai.sh                funções comuns dos executores do macOS
 └── lotes/                        JSON de cada lote + relatorio_conteudos.txt (fora do git)
 
-Drive: .../_Materiais Gerais - Anjos/ID Anjos/_Skill conteúdos em lote/aprendizados.md
-                                  memória viva, compartilhada — ler sempre, gravar sempre
+Drive: .../_Materiais Gerais - Anjos/ID Anjos/_Skill conteúdos em lote/
+  aprendizados.md                 memória viva, compartilhada — ler sempre, gravar sempre
+  banco-de-prompts-ia.md          pedidos de imagem com IA por situação (fora do git: tem dados de cliente)
+  estudo-prompts-codex/           estudo das gerações antigas do Codex, com os prompts literais
 ```
 
 ## 9. Fora do escopo por enquanto
 
-- Geração/edição de imagem com IA (quadro verde no lugar) — expansão planejada.
+- Imagem com IA no macOS (quadro verde no lugar) — o executor do Codex só existe para Windows.
 - Reels, stories e campanhas com preço (campanhas: skill `campanha-lote-clickup`).
 - Texto atrás do produto (máscara de silhueta), cartão de vidro com desfoque, ícones: ajuste manual do designer; avisar no relatório quando o briefing pedir.
