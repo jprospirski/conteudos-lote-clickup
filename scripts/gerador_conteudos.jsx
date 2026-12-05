@@ -3,7 +3,7 @@
 // Uso (via rodar_conteudos.ps1): $.global.CONTEUDO_AUTO = { json: 'C:/.../lote.json', previa: 'C:/.../previas' }; $.evalFile(este arquivo)
 // Resultado em $.global.CONTEUDO_AUTO_RESULT (texto).
 (function () {
-    var VERSAO = '1.2';
+    var VERSAO = '1.4';
     var AUTO = $.global.CONTEUDO_AUTO || {};
     var W = 1080, H = 1350, PASSO = 1200;
 
@@ -21,7 +21,12 @@
         // ---- REGRAS PROVISÓRIAS (estudo ClickUp 2026, 2 clientes; aprendizados.md seção 11) ----
         // Ainda não são definitivas: podem mudar depois do estudo dos demais clientes. Trocar aqui ou em "padroes" no JSON.
         traco_largura: 116, traco_esp: 3, traco_dist: 26,      // traço dourado curto sob o bloco de texto
-        produto_largura: 0.95, produto_largura_min: 0.90,      // fração da largura da prancheta ocupada pelo produto
+        // ---- GUIA DO ILLUSTRATOR (PNG enviado pelo usuário em 2026-12-05; aprendizados.md) ----
+        // fora de x0..x1 e de logo_topo[0]..logo_base[1]: área de desconsideração (nenhum elemento);
+        // logo_topo / logo_base: só a logo; y0..y1: textos e elementos; py0..py1: produto / informação relevante.
+        guia: { x0: 90, x1: 990, y0: 135, y1: 1215, py0: 225, py1: 1125, logo_topo: [67.5, 135], logo_base: [1215, 1282.5] },
+        guia_lado: 900,                                         // lado da área do produto (900x900)
+        produto_largura: 900 / 1080, produto_largura_min: 0.72,      // fração da largura da prancheta ocupada pelo produto
         respiro_texto_produto: 70                              // px livres entre o texto e o produto
     };
 
@@ -127,9 +132,11 @@
         var iw = pi.width, ih = pi.height, e = s.enquadramento || {};
         var escala, x, y, cx = e.produto;   // cx = caixa do produto na foto [x0, y0, x1, y1], em frações da foto
         if (cx && cx.length === 4 && e.produto_largura !== false && !e.largura && e.zoom === undefined) {
-            // REGRA PROVISÓRIA: o produto ocupa ~95% da largura da prancheta (padroes.produto_largura)
+            // REGRA PROVISÓRIA (ajustada pelo usuário em 2026-12-05): o produto preenche a guia central de 900x900 px
+            // sem passar dela - nem na largura nem na altura (padroes.produto_largura / padroes.guia_lado)
             var alvoL = (typeof e.produto_largura === 'number') ? e.produto_largura : PAD.produto_largura;
-            escala = Math.max((alvoL * W) / ((cx[2] - cx[0]) * iw), W / iw, H / ih);
+            escala = Math.min((alvoL * W) / ((cx[2] - cx[0]) * iw), PAD.guia_lado / ((cx[3] - cx[1]) * ih));
+            escala = Math.max(escala, W / iw, H / ih);   // a foto ainda precisa cobrir a prancheta
             x = W / 2 - ((cx[0] + cx[2]) / 2) * iw * escala;
             if (e.produto_topo !== undefined) y = e.produto_topo - cx[1] * ih * escala;          // topo do produto em y (px)
             else if (e.produto_base !== undefined) y = e.produto_base - cx[3] * ih * escala;     // base do produto em y (px)
@@ -244,7 +251,7 @@
     function bloco(doc, L, idx, b, nomePost) {
         var itens = [], cursor = 0, i, alinhar = b.alinhar || 'esquerda';
         var xRef = (b.x !== undefined) ? b.x : (alinhar === 'centro' ? W / 2 : (alinhar === 'direita' ? W - 90 : 90));
-        var txs = b.textos || [], topoTinta = null, baseTinta = null;
+        var txs = b.textos || [], topoTinta = null, baseTinta = null, tintaEsq = null, tintaDir = null;
         for (i = 0; i < txs.length; i++) {
             var t = txs[i], c = criarTexto(L, t), tf = c.tf, tb = tinta(tf);
             var esp = (i === 0) ? 0 : ((t.espaco !== undefined) ? t.espaco : PAD.espaco_tinta);
@@ -261,6 +268,8 @@
             var dx2 = (alinhar === 'centro') ? (xRef - (tb2[0] + tb2[2]) / 2) : ((alinhar === 'direita') ? (xRef - tb2[2]) : (xRef - tb2[0]));
             tf.translate(dx2, -(cursor + esp) - tb2[1]);
             var tb3 = tinta(tf), alt = tb3[1] - tb3[3];
+            if (tintaEsq === null || tb3[0] < tintaEsq) tintaEsq = tb3[0];
+            if (tintaDir === null || tb3[2] > tintaDir) tintaDir = tb3[2];
             if (topoTinta === null) topoTinta = cursor + esp;
             cursor = cursor + esp + alt; baseTinta = cursor;
             itens.push(tf);
@@ -303,9 +312,13 @@
         }
         if (g) g.name = b.nome || 'Bloco de texto';
         // alerta de margens (texto fora de 90..990 ou invadindo a faixa da logo)
-        var alvo = g ? g : itens[0], gb = alvo.geometricBounds, esq = gb[0] - AX(idx, 0), dir = gb[2] - AX(idx, 0);
-        if (esq < 60 || dir > W - 60) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" passa da margem lateral (esq=' + Math.round(esq) + ', dir=' + Math.round(dir) + ')');
-        if (topoFinal + alturaBloco > 1225) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" invade a faixa da logo (base=' + Math.round(topoFinal + alturaBloco) + ')');
+        // mede a TINTA das letras (a caixa do texto inclui a folga lateral da fonte e daria falso aviso)
+        var alvo = g ? g : itens[0], gb = alvo.geometricBounds;
+        var esq = (tintaEsq !== null) ? tintaEsq : gb[0] - AX(idx, 0), dir = (tintaDir !== null) ? tintaDir : gb[2] - AX(idx, 0);
+        var G = PAD.guia;
+        if (esq < G.x0 - 2 || dir > G.x1 + 2) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" passa da guia lateral ' + G.x0 + '-' + G.x1 + ' (esq=' + Math.round(esq) + ', dir=' + Math.round(dir) + ')');
+        if (topoFinal < G.y0 - 2) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" sobe além da guia (topo=' + Math.round(topoFinal) + ', limite y=' + G.y0 + ')');
+        if (topoFinal + alturaBloco > G.y1 + 2) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" invade a faixa da logo (base=' + Math.round(topoFinal + alturaBloco) + ', limite y=' + G.y1 + ')');
         return { x0: esq, x1: dir, y0: topoFinal, y1: topoFinal + alturaBloco, nome: (alvo.name || '') };
     }
 
@@ -318,7 +331,12 @@
             var larg = (prod.x1 - prod.x0) / W;
             // mínimo por slide em enquadramento.produto_largura_min (ex.: poltrona inteira, sem sangrar: 0.77)
             var lmin = (s.enquadramento && s.enquadramento.produto_largura_min) || PAD.produto_largura_min;
-            if (larg < lmin && !s.plano_aberto) rel.avisos.push(onde + 'produto ocupa ' + Math.round(larg * 100) + '% da largura (meta: ' + Math.round(lmin * 100) + '-100%) - aumentar o zoom ou marcar "plano_aberto": true');
+            var gl = PAD.guia_lado, gx0 = PAD.guia.x0, gy0 = PAD.guia.py0, tol = 4;
+            if (!s.plano_aberto) {
+                if (prod.x0 < gx0 - tol || prod.x1 > gx0 + gl + tol || prod.y0 < gy0 - tol || prod.y1 > gy0 + gl + tol)
+                    rel.avisos.push(onde + 'produto passa da área do produto da guia, de ' + gl + 'x' + gl + ' px (produto: x ' + Math.round(prod.x0) + '-' + Math.round(prod.x1) + ', y ' + Math.round(prod.y0) + '-' + Math.round(prod.y1) + '; guia: x ' + gx0 + '-' + (gx0 + gl) + ', y ' + gy0 + '-' + (gy0 + gl) + ') - reduzir ou reposicionar; se a foto não deixa (close), expandir com IA');
+                else if (larg < lmin) rel.avisos.push(onde + 'produto ocupa ' + Math.round(larg * 100) + '% da largura (a guia permite ' + Math.round(gl / W * 100) + '%) - dá para aumentar');
+            }
             for (i = 0; i < caixas.length; i++) {
                 var c = caixas[i];
                 if (c.x1 <= prod.x0 || c.x0 >= prod.x1) continue;     // não se cruzam na horizontal
@@ -361,13 +379,18 @@
     }
 
     // ---------- logo ----------
+    function x0logo(cfg, lw) { return (cfg.x !== undefined) ? cfg.x : (W - lw) / 2; }
     function logo(doc, L, idx, caminho, cfg) {
         if (cfg === false || !caminho) return;
         cfg = cfg || {};
         var pi = L['Logo oficial'].placedItems.add(); pi.file = new File(caminho);
         var lw = cfg.largura || PAD.logo_largura, k = lw / pi.width;
         pi.width = lw; pi.height = pi.height * k;
-        var topo = (cfg.y !== undefined) ? cfg.y : ((cfg.posicao === 'topo') ? PAD.logo_topo_topo : PAD.logo_topo_base);
+        // sem y explícito: logo centrada na área da logo da guia (faixa de cima ou de baixo)
+        var zl = (cfg.posicao === 'topo') ? PAD.guia.logo_topo : PAD.guia.logo_base;
+        var topo = (cfg.y !== undefined) ? cfg.y : (zl[0] + zl[1] - pi.height) / 2;
+        if (pi.height > zl[1] - zl[0] + 1 || topo < zl[0] - 1 || topo + pi.height > zl[1] + 1) rel.avisos.push('slide ' + (idx + 1) + ': logo fora da área da logo da guia (y ' + Math.round(topo) + '-' + Math.round(topo + pi.height) + '; área y ' + zl[0] + '-' + zl[1] + ')');
+        if (x0logo(cfg, lw) < PAD.guia.x0 || x0logo(cfg, lw) + lw > PAD.guia.x1) rel.avisos.push('slide ' + (idx + 1) + ': logo passa da guia lateral');
         var x = (cfg.x !== undefined) ? cfg.x : (W - lw) / 2;
         pi.position = [AX(idx, x), AY(topo)];
         pi.name = 'Logo Anjos-02 oficial';

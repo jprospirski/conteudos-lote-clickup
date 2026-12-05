@@ -145,11 +145,24 @@ Seguir as referências e os padrões medidos em `aprendizados.md` seção 3. Res
 - Classy Vogue não tem acentos: palavra acentuada fica na Humanist.
 - Carrossel: capa com a cena mais aberta; slides internos com a mesma estrutura entre si; logo em todos.
 
+### Guia do Illustrator (obrigatória)
+
+Prancheta 1080×1350. Referência visual: `guia illustrator.png` na pasta da skill no Drive; números em `PAD.guia` do gerador.
+
+| Área | Posição (px) | O que entra |
+|---|---|---|
+| Desconsideração | x 0–90 e 990–1080; y 0–67,5 e 1282,5–1350 | Nenhum elemento (só a foto de fundo) |
+| Logo | x 90–990; y 67,5–135 ou y 1215–1282,5 | Só a logo |
+| Elementos visuais | x 90–990; y 135–1215 (900×1080) | Textos e elementos |
+| Produto / informação relevante | x 90–990; y 225–1125 (900×900) | O produto centraliza e encaixa aqui |
+
+Ao montar o JSON: `y` dos blocos de texto entre 135 e 1215; produto com `enquadramento.produto` (o gerador encaixa na área de 900×900); não passar `y` para a logo. O gerador avisa o que sair da área; aviso de produto em close ou fora do centro da foto vai para o relatório com a sugestão de expandir a foto com IA.
+
 ### Regras provisórias do estudo ClickUp 2026
 
 `aprendizados.md` seção 11 traz as regras tiradas do histórico de revisões (P1 a P6). **São provisórias**: valem como padrão da primeira geração, perdem para qualquer instrução humana e para as outras seções, e mudam de estado conforme o estudo dos demais clientes avança — ler o estado de cada uma antes de aplicar. O que elas pedem na diagramação:
 
-- **Medir o produto na foto**: ao olhar a miniatura (com grade de 10% ajuda: `ffmpeg -i foto -vf "scale=500:-2,drawgrid=w=iw/10:h=ih/10:t=1:c=red@0.6" mini.jpg`), anotar a caixa do produto principal em frações da foto e gravar em `enquadramento.produto = [x0, y0, x1, y1]`. Sem `zoom`, o gerador amplia até o produto ocupar 95% da largura (P1); `produto_topo` ou `produto_base` (px) dizem onde ele fica na vertical.
+- **Medir o produto na foto**: ao olhar a miniatura (com grade de 10% ajuda: `ffmpeg -i foto -vf "scale=500:-2,drawgrid=w=iw/10:h=ih/10:t=1:c=red@0.6" mini.jpg`), anotar a caixa do produto principal em frações da foto e gravar em `enquadramento.produto = [x0, y0, x1, y1]`. Sem `zoom`, o gerador amplia o produto até ele preencher a guia central de 900×900 px sem passar dela (P1, corrigida pelo usuário em 2026-12-05); `produto_topo` ou `produto_base` (px) dizem onde ele fica na vertical.
 - **Texto fora do produto, 70 px de respiro** (P2): escolher `produto_topo`/`produto_base` e o tamanho do título para isso; o gerador confere e avisa.
 - **Um traço dourado** (P4): `"traco": true` no bloco de título da capa ou do estático.
 - Capa educativa/de ambiente e foto institucional: `"plano_aberto": true` no slide. Poltrona inteira: `"produto_largura_min": 0.77` e `"zoom": 1` no `enquadramento`.
@@ -198,7 +211,7 @@ Tudo em px a partir do canto superior esquerdo de cada prancheta (1080×1350).
 |---|---|
 | `slides` | 1 = estático; mais de 1 = carrossel (pranchetas lado a lado, `Post NN — Slide N`) |
 | `foto` | caminho absoluto; `""` = quadro verde neon. Com `"foto_ia": true` + `"foto_nota"` o quadro sai nomeado `IMAGEM IA - PENDENTE: ...` |
-| `enquadramento` | `{zoom, foco_x, foco_y}`: preenche a prancheta (cover) × zoom, levando o ponto de foco (fração da foto) ao centro. Ou `{x, y, largura}` em frações da prancheta, copiado de um final aprovado. Ou `{produto: [x0, y0, x1, y1], produto_topo \| produto_base}` (regra provisória P1): caixa do produto em frações da foto; sem `zoom`, o produto é ampliado até 95% da largura (`produto_largura` troca o alvo) e centralizado, com o topo ou a base no y pedido (px). `produto` junto com `zoom` ou `{x, y, largura}` não muda o enquadramento, só liga as conferências; `produto_largura_min` troca o mínimo conferido. Nunca deixa filete vazio |
+| `enquadramento` | `{zoom, foco_x, foco_y}`: preenche a prancheta (cover) × zoom, levando o ponto de foco (fração da foto) ao centro. Ou `{x, y, largura}` em frações da prancheta, copiado de um final aprovado. Ou `{produto: [x0, y0, x1, y1], produto_topo \| produto_base}` (regra provisória P1): caixa do produto em frações da foto; sem `zoom`, o produto é ampliado até encostar na guia central de 900×900 px, na largura ou na altura (`produto_largura` troca o alvo da largura; `padroes.guia_lado` o lado da guia), e centralizado, com o topo ou a base no y pedido (px). `produto` junto com `zoom` ou `{x, y, largura}` não muda o enquadramento, só liga as conferências; o gerador avisa quando o produto passa da guia; `produto_largura_min` troca o mínimo conferido. Nunca deixa filete vazio |
 | `plano_aberto`, `conferir` (no slide) | `"plano_aberto": true` = capa de ambiente/institucional, não cobra largura do produto. `"conferir": false` desliga os avisos `[regra provisória]` do slide |
 | `gradientes` | lista de `{lado: "topo"|"base", altura, opacidade}`. Omitido = topo 540/72 + base 270/65. `[]` ou `false` = nenhum |
 | `blocos[]` | `alinhar` (`esquerda`/`centro`/`direita`), `x` (padrão 90 / 540 / 990), `y`, `ancora` (`topo` = y é o topo da tinta; `base` = y é a base; `centro`), `nome`, `traco` (`true` ou `{largura, espessura, dist, cor}`: traço dourado curto sob o bloco, alinhado como ele — regra provisória P4; padrão 116 × 3 px, 26 px abaixo da tinta) |
