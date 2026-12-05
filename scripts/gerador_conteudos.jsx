@@ -3,7 +3,7 @@
 // Uso (via rodar_conteudos.ps1): $.global.CONTEUDO_AUTO = { json: 'C:/.../lote.json', previa: 'C:/.../previas' }; $.evalFile(este arquivo)
 // Resultado em $.global.CONTEUDO_AUTO_RESULT (texto).
 (function () {
-    var VERSAO = '1.1';
+    var VERSAO = '1.2';
     var AUTO = $.global.CONTEUDO_AUTO || {};
     var W = 1080, H = 1350, PASSO = 1200;
 
@@ -17,7 +17,12 @@
     var PAD = {
         entrelinha: 1.15, espaco_tinta: 24, sublinhado_dist: 12, sublinhado_esp: 3,
         logo_largura: 230, logo_topo_base: 1240, logo_topo_topo: 41,
-        grad: { topo: { altura: 540, opacidade: 72 }, base: { altura: 270, opacidade: 65 } }
+        grad: { topo: { altura: 540, opacidade: 72 }, base: { altura: 270, opacidade: 65 } },
+        // ---- REGRAS PROVISÓRIAS (estudo ClickUp 2026, 2 clientes; aprendizados.md seção 11) ----
+        // Ainda não são definitivas: podem mudar depois do estudo dos demais clientes. Trocar aqui ou em "padroes" no JSON.
+        traco_largura: 116, traco_esp: 3, traco_dist: 26,      // traço dourado curto sob o bloco de texto
+        produto_largura: 0.95, produto_largura_min: 0.90,      // fração da largura da prancheta ocupada pelo produto
+        respiro_texto_produto: 70                              // px livres entre o texto e o produto
     };
 
     var rel = { geradas: [], avisos: [], pend: [], erros: [], existiam: [] };
@@ -115,13 +120,21 @@
             q.stroked = false; q.filled = true; q.fillColor = rgb('neon');
             q.name = (s.foto_ia ? 'IMAGEM IA - PENDENTE: ' : 'SEM FOTO: ') + (s.foto_nota || nomePost);
             rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': ' + (s.foto_ia ? 'imagem com IA pendente (quadro verde)' : 'sem foto (quadro verde)') + (s.foto_nota ? ' - ' + s.foto_nota : ''));
-            return;
+            return null;
         }
         var g = L.images.groupItems.add(); g.name = 'Fotografia original';
         var pi = g.placedItems.add(); pi.file = new File(s.foto);
         var iw = pi.width, ih = pi.height, e = s.enquadramento || {};
-        var escala, x, y;
-        if (e.largura) {            // enquadramento absoluto aprendido de um final: frações da prancheta
+        var escala, x, y, cx = e.produto;   // cx = caixa do produto na foto [x0, y0, x1, y1], em frações da foto
+        if (cx && cx.length === 4 && e.produto_largura !== false && !e.largura && e.zoom === undefined) {
+            // REGRA PROVISÓRIA: o produto ocupa ~95% da largura da prancheta (padroes.produto_largura)
+            var alvoL = (typeof e.produto_largura === 'number') ? e.produto_largura : PAD.produto_largura;
+            escala = Math.max((alvoL * W) / ((cx[2] - cx[0]) * iw), W / iw, H / ih);
+            x = W / 2 - ((cx[0] + cx[2]) / 2) * iw * escala;
+            if (e.produto_topo !== undefined) y = e.produto_topo - cx[1] * ih * escala;          // topo do produto em y (px)
+            else if (e.produto_base !== undefined) y = e.produto_base - cx[3] * ih * escala;     // base do produto em y (px)
+            else y = H / 2 - ((cx[1] + cx[3]) / 2) * ih * escala;
+        } else if (e.largura) {            // enquadramento absoluto aprendido de um final: frações da prancheta
             escala = (e.largura * W) / iw; x = e.x * W; y = e.y * H;
         } else {                    // cover * zoom, com o ponto de foco levado ao centro da prancheta
             escala = Math.max(W / iw, H / ih) * (e.zoom || 1);
@@ -135,6 +148,11 @@
         // a máscara é criada POR ÚLTIMO para ser o item superior do grupo
         var m = g.pathItems.rectangle(top, left, W, H); m.filled = false; m.stroked = false; m.clipping = true;
         g.clipped = true;
+        if (cx && cx.length === 4) {    // onde o produto ficou na prancheta (px), para as conferências
+            var k = nw / iw;
+            return { x0: Math.max(0, x + cx[0] * iw * k), y0: Math.max(0, y + cx[1] * ih * k), x1: Math.min(W, x + cx[2] * iw * k), y1: Math.min(H, y + cx[3] * ih * k) };
+        }
+        return null;
     }
 
     // ---------- gradientes ----------
@@ -160,6 +178,11 @@
         var b = r.geometricBounds, ok = (r.fillColor.typename === 'GradientColor') && Math.abs((b[2] - b[0]) - W) < 1 && Math.abs((b[1] - b[3]) - altura) < 1;
         if (!ok) rel.avisos.push('GRADIENTE fora do esperado em ' + nome + ' (conferir à mão e registrar em aprendizados.md)');
         return r;
+    }
+    function temTexto(s) {
+        var bl = s.blocos || [], j, k;
+        for (j = 0; j < bl.length; j++) for (k = 0; k < (bl[j].textos || []).length; k++) if (trim(bl[j].textos[k].texto || '')) return true;
+        return false;
     }
     function gradientes(doc, L, idx, s, total) {
         var lista = s.gradientes, i;
@@ -259,7 +282,17 @@
                 itens.push(ln); cursor += (t.sublinhado_dist || PAD.sublinhado_dist) + PAD.sublinhado_esp;
             }
         }
-        if (!itens.length) return;
+        if (!itens.length) return null;
+        if (b.traco) {     // REGRA PROVISÓRIA: traço dourado curto sob o bloco (um detalhe dourado por arte)
+            var tc = (typeof b.traco === 'object') ? b.traco : {};
+            var tl = tc.largura || PAD.traco_largura, te = tc.espessura || PAD.traco_esp, td = (tc.dist !== undefined) ? tc.dist : PAD.traco_dist;
+            var tx1 = (alinhar === 'centro') ? (xRef - tl / 2) : ((alinhar === 'direita') ? (xRef - tl) : xRef);
+            var ty = -(cursor + td + te / 2);
+            var tr = L.content.pathItems.add(); tr.setEntirePath([[tx1, ty], [tx1 + tl, ty]]);
+            tr.filled = false; tr.stroked = true; tr.strokeWidth = te; tr.strokeColor = rgb(tc.cor || 'ouro');
+            tr.name = 'Traço dourado';
+            itens.push(tr); cursor += td + te; baseTinta = cursor;
+        }
         // posição final do bloco na prancheta
         var alturaBloco = baseTinta - topoTinta, y = (b.y !== undefined) ? b.y : 136, ancora = b.ancora || 'topo';
         var topoFinal = (ancora === 'base') ? (y - alturaBloco) : ((ancora === 'centro') ? (y - alturaBloco / 2) : y);
@@ -273,6 +306,40 @@
         var alvo = g ? g : itens[0], gb = alvo.geometricBounds, esq = gb[0] - AX(idx, 0), dir = gb[2] - AX(idx, 0);
         if (esq < 60 || dir > W - 60) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" passa da margem lateral (esq=' + Math.round(esq) + ', dir=' + Math.round(dir) + ')');
         if (topoFinal + alturaBloco > 1225) rel.avisos.push(nomePost + ' slide ' + (idx + 1) + ': bloco "' + (alvo.name || '') + '" invade a faixa da logo (base=' + Math.round(topoFinal + alturaBloco) + ')');
+        return { x0: esq, x1: dir, y0: topoFinal, y1: topoFinal + alturaBloco, nome: (alvo.name || '') };
+    }
+
+    // ---------- conferências das REGRAS PROVISÓRIAS (estudo ClickUp 2026; aprendizados.md seção 11) ----------
+    // Só avisam; não mudam a arte. "conferir": false no slide desliga (ex.: capa de ambiente, plano aberto de propósito).
+    function conferir(s, idx, total, nomePost, prod, caixas) {
+        if (s.conferir === false) return;
+        var onde = nomePost + ' slide ' + (idx + 1) + ': [regra provisória] ', i, j, k;
+        if (prod) {
+            var larg = (prod.x1 - prod.x0) / W;
+            // mínimo por slide em enquadramento.produto_largura_min (ex.: poltrona inteira, sem sangrar: 0.77)
+            var lmin = (s.enquadramento && s.enquadramento.produto_largura_min) || PAD.produto_largura_min;
+            if (larg < lmin && !s.plano_aberto) rel.avisos.push(onde + 'produto ocupa ' + Math.round(larg * 100) + '% da largura (meta: ' + Math.round(lmin * 100) + '-100%) - aumentar o zoom ou marcar "plano_aberto": true');
+            for (i = 0; i < caixas.length; i++) {
+                var c = caixas[i];
+                if (c.x1 <= prod.x0 || c.x0 >= prod.x1) continue;     // não se cruzam na horizontal
+                var folga = Math.max(prod.y0 - c.y1, c.y0 - prod.y1);
+                if (folga < 0) rel.avisos.push(onde + 'bloco "' + c.nome + '" está em cima do produto (' + Math.round(-folga) + ' px de sobreposição) - descer o produto ou reduzir o título');
+                else if (folga < PAD.respiro_texto_produto) rel.avisos.push(onde + 'bloco "' + c.nome + '" a ' + Math.round(folga) + ' px do produto (meta: ' + PAD.respiro_texto_produto + ' px ou mais)');
+            }
+        }
+        if (idx === 0 && temTexto(s)) {      // um detalhe dourado na capa / no estático
+            var ouro = 0, bl = s.blocos || [], el = s.elementos || [];
+            for (j = 0; j < bl.length; j++) {
+                if (bl[j].traco) ouro++;
+                for (k = 0; k < (bl[j].textos || []).length; k++) {
+                    var t = bl[j].textos[k];
+                    if (t.sublinhado || t.cor === 'ouro' || t.destaque_cor === 'ouro') ouro++;
+                }
+            }
+            for (j = 0; j < el.length; j++) if (!el[j].cor || el[j].cor === 'ouro') ouro++;
+            if (ouro === 0) rel.avisos.push(onde + 'nenhum detalhe dourado (padrão: um traço curto - "traco": true no bloco)');
+            else if (ouro > 1) rel.avisos.push(onde + ouro + ' detalhes dourados (padrão: um só por arte)');
+        }
     }
 
     // ---------- elementos simples ----------
@@ -348,10 +415,11 @@
             var logoArq = (post.logo !== undefined) ? post.logo : lote.logo;
             for (i = 0; i < n; i++) {
                 var s = post.slides[i], j;
-                colocarFoto(doc, L, i, s, nomePost);
+                var prod = colocarFoto(doc, L, i, s, nomePost), caixas = [], cb;
                 gradientes(doc, L, i, s, n);
                 for (j = 0; j < (s.elementos || []).length; j++) elemento(doc, L, i, s.elementos[j]);
-                for (j = 0; j < (s.blocos || []).length; j++) bloco(doc, L, i, s.blocos[j], nomePost);
+                for (j = 0; j < (s.blocos || []).length; j++) { cb = bloco(doc, L, i, s.blocos[j], nomePost); if (cb) caixas.push(cb); }
+                conferir(s, i, n, nomePost, prod, caixas);
                 logo(doc, L, i, logoArq, s.logo);
             }
             app.redraw();

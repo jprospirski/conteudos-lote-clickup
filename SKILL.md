@@ -101,10 +101,12 @@ Confere, sem gastar créditos: (1) o `codex.exe` da versão instalada hoje; (2) 
 4. **Cama em cena nova (situações 2 e 3 do banco): gerar antes o guia de perspectiva em blocos** e usá-lo como **imagem 1, a base** do pedido. A IA erra a posição da cabeceira quando só recebe texto e fotos:
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\guia_perspectiva.ps1" -Saida "<pasta do post>\assets\guia perspectiva.png" -Vista direita -Formato storys -AlturaColchao <m> -AlturaBox <m>
+   powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\guia_perspectiva.ps1" -Saida "<pasta do post>\assets\guia perspectiva.png" -Vista direita -Formato storys -Modelo "<nome do colchão>" -Tamanho king
    ```
 
-   `-Vista` = lado do quadro em que aparece a frente (pé) do colchão: `esquerda`, `direita` ou `frente`; escolher igual à foto oficial do produto. `-LarguraCama` / `-ComprimentoCama` em metros (padrão king 1,93 × 2,03; queen 1,58 × 1,98; casal 1,38 × 1,88; solteiro 0,88 × 1,88). No guia, a face laranja é o pé (onde fica o bordado) e o bloco azul é a cabeceira, encostada na parede. O pedido diz o que cada bloco vira e manda não deixar vestígio dos blocos (modelo no banco, situação 2).
+   `-Modelo` busca as **medidas oficiais** (altura do colchão, do box e dos pés; largura e comprimento do `-Tamanho`: `solteiro`, `"solteiro king"`, `casal`, `queen`, `king`) em `medidas-colchoes.json`, no Drive, na mesma pasta do `aprendizados.md` — 33 modelos das fichas técnicas. Não existe um modelo 3D por colchão: é este guia único, alimentado pela tabela. O script devolve uma linha `FRASE:` com as medidas por extenso: **colar essa frase no pedido de imagem**. Se avisar que o modelo tem mais de uma altura, conferir na foto do produto e passar `-AlturaColchao <m>`; `-Pes <cm>` troca a altura dos pés. Modelo fora da tabela: `-AlturaColchao` / `-AlturaBox` / `-LarguraCama` / `-ComprimentoCama` em metros, estimados pela foto e ditos como estimativa.
+
+   `-Vista` = lado do quadro em que aparece a frente (pé) do colchão: `esquerda`, `direita` ou `frente`; escolher igual à foto oficial do produto. No guia, a face laranja é o pé (onde fica o bordado) e o bloco azul é a cabeceira, encostada na parede. O pedido diz o que cada bloco vira e manda não deixar vestígio dos blocos (modelo no banco, situação 2).
 5. Pedir o espaço negativo de que a diagramação precisa (ex.: "parede lisa no terço superior").
 6. Imagem **muito elaborada** (várias pessoas, montagem com muitos elementos, algo que o banco marca como "só humano"): não tentar por conta própria. Perguntar na prévia se o humano indica o prompt ou gera manualmente; quadro verde enquanto isso.
 
@@ -142,6 +144,16 @@ Seguir as referências e os padrões medidos em `aprendizados.md` seção 3. Res
 - Conferir largura antes de gravar: Classy ≈ `caracteres × tamanho × 0,51`; tem de dar ≤ 900.
 - Classy Vogue não tem acentos: palavra acentuada fica na Humanist.
 - Carrossel: capa com a cena mais aberta; slides internos com a mesma estrutura entre si; logo em todos.
+
+### Regras provisórias do estudo ClickUp 2026
+
+`aprendizados.md` seção 11 traz as regras tiradas do histórico de revisões (P1 a P6). **São provisórias**: valem como padrão da primeira geração, perdem para qualquer instrução humana e para as outras seções, e mudam de estado conforme o estudo dos demais clientes avança — ler o estado de cada uma antes de aplicar. O que elas pedem na diagramação:
+
+- **Medir o produto na foto**: ao olhar a miniatura (com grade de 10% ajuda: `ffmpeg -i foto -vf "scale=500:-2,drawgrid=w=iw/10:h=ih/10:t=1:c=red@0.6" mini.jpg`), anotar a caixa do produto principal em frações da foto e gravar em `enquadramento.produto = [x0, y0, x1, y1]`. Sem `zoom`, o gerador amplia até o produto ocupar 95% da largura (P1); `produto_topo` ou `produto_base` (px) dizem onde ele fica na vertical.
+- **Texto fora do produto, 70 px de respiro** (P2): escolher `produto_topo`/`produto_base` e o tamanho do título para isso; o gerador confere e avisa.
+- **Um traço dourado** (P4): `"traco": true` no bloco de título da capa ou do estático.
+- Capa educativa/de ambiente e foto institucional: `"plano_aberto": true` no slide. Poltrona inteira: `"produto_largura_min": 0.77` e `"zoom": 1` no `enquadramento`.
+- Escolha de foto do colchão (P3), faixa de campanha (P5) e pílula em texto longo (P6): ver a seção 11.
 
 ## 4. Prévia para o humano (obrigatória)
 
@@ -186,9 +198,10 @@ Tudo em px a partir do canto superior esquerdo de cada prancheta (1080×1350).
 |---|---|
 | `slides` | 1 = estático; mais de 1 = carrossel (pranchetas lado a lado, `Post NN — Slide N`) |
 | `foto` | caminho absoluto; `""` = quadro verde neon. Com `"foto_ia": true` + `"foto_nota"` o quadro sai nomeado `IMAGEM IA - PENDENTE: ...` |
-| `enquadramento` | `{zoom, foco_x, foco_y}`: preenche a prancheta (cover) × zoom, levando o ponto de foco (fração da foto) ao centro. Ou `{x, y, largura}` em frações da prancheta, copiado de um final aprovado. Nunca deixa filete vazio |
+| `enquadramento` | `{zoom, foco_x, foco_y}`: preenche a prancheta (cover) × zoom, levando o ponto de foco (fração da foto) ao centro. Ou `{x, y, largura}` em frações da prancheta, copiado de um final aprovado. Ou `{produto: [x0, y0, x1, y1], produto_topo \| produto_base}` (regra provisória P1): caixa do produto em frações da foto; sem `zoom`, o produto é ampliado até 95% da largura (`produto_largura` troca o alvo) e centralizado, com o topo ou a base no y pedido (px). `produto` junto com `zoom` ou `{x, y, largura}` não muda o enquadramento, só liga as conferências; `produto_largura_min` troca o mínimo conferido. Nunca deixa filete vazio |
+| `plano_aberto`, `conferir` (no slide) | `"plano_aberto": true` = capa de ambiente/institucional, não cobra largura do produto. `"conferir": false` desliga os avisos `[regra provisória]` do slide |
 | `gradientes` | lista de `{lado: "topo"|"base", altura, opacidade}`. Omitido = topo 540/72 + base 270/65. `[]` ou `false` = nenhum |
-| `blocos[]` | `alinhar` (`esquerda`/`centro`/`direita`), `x` (padrão 90 / 540 / 990), `y`, `ancora` (`topo` = y é o topo da tinta; `base` = y é a base; `centro`), `nome` |
+| `blocos[]` | `alinhar` (`esquerda`/`centro`/`direita`), `x` (padrão 90 / 540 / 990), `y`, `ancora` (`topo` = y é o topo da tinta; `base` = y é a base; `centro`), `nome`, `traco` (`true` ou `{largura, espessura, dist, cor}`: traço dourado curto sob o bloco, alinhado como ele — regra provisória P4; padrão 116 × 3 px, 26 px abaixo da tinta) |
 | `textos[]` | um por linha/estilo, empilhados com 24 px entre as tintas. `texto` (`\n` quebra dentro do mesmo texto; `*trecho*` = destaque), `fonte` (`light`, `roman`, `bold`, `classy` ou nome PostScript), `tamanho`, `cor` (`branco`, `ouro`, `azul`, `#RRGGBB`), `destaque` (fonte do trecho, padrão `bold`), `destaque_cor`, `espaco` (px até a linha anterior), `entrelinha` (padrão 1,15), `sublinhado` (`true` ou `"trecho"` = linha dourada embaixo) |
 | `elementos[]` | `{tipo:"linha", x1,y1,x2,y2, cor, espessura}`, `{tipo:"retangulo", x,y,w,h, raio, cor, opacidade, contorno:{cor,espessura}, camada:"bg"}`, `{tipo:"ponto", x,y,d,cor}` |
 | `logo` (no slide) | omitido = Logo-02 centralizada na base (y=1240, 230 px); `{"posicao":"topo"}`; `false` = sem logo |
@@ -218,6 +231,7 @@ bash ./scripts/rodar_conteudos.sh --json "./lotes/lote - <data>.json" --previa "
 - Saída: `STATUS`, `GERADOS`, `AVISOS`, `PENDÊNCIAS - NÃO GERADOS`, `ERROS NA GERAÇÃO`, `JÁ EXISTIAM`. Log em `lotes/relatorio_conteudos.txt`.
 - **Conferência em uma passada só:** as prévias (JPEG 540 px) saem na pasta temporária, nunca na pasta de produção. Juntar em folhas de contato (`ffmpeg ... hstack`; no Mac sem `ffmpeg`, ler as prévias uma a uma) e olhar uma vez. Não reabrir os `.ai` para conferir.
 - Tratar os `AVISOS` antes de entregar: `passa da margem lateral` / `invade a faixa da logo` → ajustar tamanho ou quebra no JSON; `GLIFO AUSENTE` → tirar o trecho da fonte; `GRADIENTE fora do esperado` → parar e investigar o gerador.
+- Avisos `[regra provisória]` (largura do produto, texto em cima ou perto do produto, detalhe dourado) são a **auto-revisão** das regras da seção 11 de `aprendizados.md`: ajustar o JSON e regerar o post até sumirem. Quando a foto não permite (close em que o produto ocupa o quadro todo), deixar e dizer no relatório qual aviso ficou e por quê — não esconder com `"conferir": false`.
 - Para corrigir um post: ajustar o JSON, apagar só aquele `.ai`, rodar de novo. **Registrar a causa em `aprendizados.md`** para o próximo lote já sair certo.
 - Relatar ao usuário: posts gerados com o caminho, **imagens geradas com IA (post, situação do banco, nº de tentativas) para ele conferir na revisão**, quadros verdes pendentes, o que ficou para ajuste manual e o que foi gravado nos aprendizados.
 
@@ -277,7 +291,9 @@ Quando `aprendizados.md` passar de ~200 linhas, consolidar: juntar itens repetid
 └── lotes/                        JSON de cada lote + relatorio_conteudos.txt (fora do git)
 
 Drive: .../_Materiais Gerais - Anjos/ID Anjos/_Skill conteúdos em lote/
-  aprendizados.md                 memória viva, compartilhada — ler sempre, gravar sempre
+  aprendizados.md                 memória viva, compartilhada — ler sempre, gravar sempre (seção 11 = regras provisórias do estudo)
+  medidas-colchoes.json           medidas oficiais dos 33 colchões (fichas técnicas 2025), lidas pelo guia_perspectiva.ps1 -Modelo
+  estudo-clickup-2026/            estudo das revisões de 2026 no ClickUp, por cliente (origem das regras provisórias)
   banco-de-prompts-ia.md          pedidos de imagem com IA por situação (fora do git: tem dados de cliente)
   estudo-prompts-codex/           estudo das gerações antigas do Codex, com os prompts literais
 ```
