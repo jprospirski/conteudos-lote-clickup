@@ -257,6 +257,22 @@ bash ./scripts/rodar_conteudos.sh --json "./lotes/lote - <data>.json" --previa "
 - Para corrigir um post: ajustar o JSON, apagar só aquele `.ai`, rodar de novo. **Registrar a causa em `aprendizados.md`** para o próximo lote já sair certo.
 - Relatar ao usuário: posts gerados com o caminho, **imagens geradas com IA (post, situação do banco, nº de tentativas) para ele conferir na revisão**, quadros verdes pendentes, o que ficou para ajuste manual e o que foi gravado nos aprendizados.
 
+## 6A. Fechar e entregar (só depois do "ok" do usuário no lote)
+
+Roda quando o usuário fecha o lote e pede o envio. Regras e histórico: `aprendizados.md` seção 12.
+
+1. **Reler o card e os subcards.** Só seguir se o briefing estiver igual ao usado na geração (`date_updated` de cada subcard anterior à geração + textos do JSON batendo). Mudou: parar e mostrar a diferença.
+2. **Copiar para `assets`** toda foto usada que esteja fora dela (raiz da pasta do post, banco de fotos, outro mês).
+3. **Finalizar no Illustrator** — JSON `lotes/finalizar - <data>.json` com `{ "posts": [ { "numero", "origem" (o `.ai` aprovado), "destino" (`.../post NN.ai`), "assets" } ] }`:
+   ```
+   powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\finalizar_posts.ps1" -Json ".\lotes\finalizar - <data>.json"
+   ```
+   Religa as fotos para `assets`, salva `post NN.ai` e exporta um PNG 1080×1350 por prancheta (`post NN.png`; carrossel: `post NN_Post NN — Slide N.png`). Não apaga nada. O destino não pode existir: renomear antes o `post NN.ai` antigo.
+4. **Conferir os PNG** contra as prévias aprovadas (folha de contato) e só então **limpar**: na raiz do post ficam `post NN.ai`, o(s) PNG e `assets`; versões antigas e fotos soltas saem.
+5. **ClickUp, pela conta do usuário** (conexão `clickup-jp`; conferir com `clickup_get_user`): para cada PNG, `clickup_request_attachment_upload` no subcard do post + POST do arquivo (`curl`, de dentro da pasta do post); depois um comentário por subcard com `clickup_create_comment`: `Arte para revisão — Post NN` + `![nome](url do anexo)` de cada slide + os links. A imagem aparece aberta no comentário.
+6. **Status "revisão"** no card e nos subcards dos posts, numa chamada só: `clickup_execute_operator` `task.update_many` com `task_ids` e `status_label`.
+7. **Parar.** Não marcar o chefe de design: o usuário faz a leitura humana do card e do post no comentário.
+
 ## 7. Autoaprendizado (a parte mais importante)
 
 A skill ID Anjos nasceu assim: o chefe de design ia explicando e a skill ia guardando. Aqui funciona do mesmo jeito, e melhor: **nada do que um humano ensina pode se perder quando a conversa acaba.**
@@ -305,6 +321,7 @@ Quando `aprendizados.md` passar de ~200 linhas, consolidar: juntar itens repetid
 ├── references/                   regras da marca (portadas da ID Anjos) + exemplo-lote.json
 ├── scripts/gerador_conteudos.jsx    gerador fixo (foto + máscara, gradientes, textos, elementos, logo, prévia)
 ├── scripts/rodar_conteudos.ps1 / .sh   executa o lote no Illustrator (Windows / macOS)
+├── scripts/finalizar_posts.ps1 + finalizar_posts.jsx   fecha o lote aprovado: religa fotos para assets, salva post NN.ai, exporta PNG — só Windows
 ├── scripts/inspecionar.ps1 / .sh + inspecionar_ai.jsx   estrutura de um .ai (somente leitura)
 ├── scripts/medir_textos.jsx + medir_textos.sh   posição real dos textos de um final (somente leitura)
 ├── scripts/gerar_imagem.ps1      imagem com IA pelo Codex + plano do ChatGPT (verifica a conexão, gera, registra) — só Windows
