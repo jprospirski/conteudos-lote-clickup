@@ -183,6 +183,8 @@ if (-not (Test-Path -LiteralPath $imagem)) {
 if (-not (Test-Path -LiteralPath $imagem)) {
     $motivo = if (-not $r.Terminou) { "tempo esgotado ($TempoMaximo s)" } else { "o Codex terminou (codigo $($r.Codigo)) sem gerar imagem" }
     $fim = ("$($r.Saida)`n$($r.Erro)").Trim(); if ($fim.Length -gt 1200) { $fim = $fim.Substring($fim.Length - 1200) }
+    if ($fim -match '(?i)usage limit[^
+]*?(try again at [0-9: ]+(AM|PM)?)') { $motivo = "LIMITE DO PLANO DO CHATGPT atingido ($($Matches[1])) - parar as geracoes, deixar quadro verde e gerar depois que a janela renovar" }
     Write-Output "STATUS: FALHA - $motivo"
     Write-Output "PASTA DE TRABALHO: $trabalho"
     Write-Output "FIM DA SAIDA DO CODEX:`n$fim"
