@@ -3,7 +3,7 @@
 // Uso (via rodar_conteudos.ps1): $.global.CONTEUDO_AUTO = { json: 'C:/.../lote.json', previa: 'C:/.../previas' }; $.evalFile(este arquivo)
 // Resultado em $.global.CONTEUDO_AUTO_RESULT (texto).
 (function () {
-    var VERSAO = '1.9';
+    var VERSAO = '2.0';
     var AUTO = $.global.CONTEUDO_AUTO || {};
     var W = 1080, H = 1350, PASSO = 1200;
 
@@ -15,7 +15,10 @@
     };
     var CORES = { branco: [255, 255, 255], ouro: [210, 174, 109], azul: [0, 75, 105], preto: [0, 0, 0], neon: [57, 255, 20] };
     var PAD = {
-        entrelinha: 1.08, espaco_tinta: 14, espaco_tinta_sobe: 8, espaco_tinta_desce: 22,   // v1.9: linhas mais próximas (revisão do usuário, 2026-12-07)
+        // v2.0 (usuário, 2026-12-07): linhas do MESMO tamanho (mesmo com trecho em bold) = entrelinha igual ao tamanho
+        // da fonte (40 pt -> 40 pt de base a base), dentro do mesmo texto (\n) e entre textos seguidos do mesmo tamanho.
+        // Linha pequena acima/abaixo de uma bem maior continua no espaço óptico (8 / 22 px entre as tintas).
+        entrelinha: 1.0, mesmo_tamanho_tol: 0.02, espaco_tinta: 14, espaco_tinta_sobe: 8, espaco_tinta_desce: 22,
          sublinhado_dist: 12, sublinhado_esp: 3,
         logo_largura: 230, logo_topo_base: 1240, logo_topo_topo: 41,
         grad: { topo: { altura: 540, opacidade: 72 }, base: { altura: 270, opacidade: 65 } },
@@ -138,7 +141,8 @@
             var alvoL = (typeof e.produto_largura === 'number') ? e.produto_largura : PAD.produto_largura;
             escala = Math.min((alvoL * W) / ((cx[2] - cx[0]) * iw), PAD.guia_lado / ((cx[3] - cx[1]) * ih));
             escala = Math.max(escala, W / iw, H / ih);   // a foto ainda precisa cobrir a prancheta
-            x = W / 2 - ((cx[0] + cx[2]) / 2) * iw * escala;
+            // produto_x (px, v2.0): centro do produto na horizontal, para aproximar da posição vista na referência
+            x = ((e.produto_x !== undefined) ? e.produto_x : W / 2) - ((cx[0] + cx[2]) / 2) * iw * escala;
             if (e.produto_topo !== undefined) y = e.produto_topo - cx[1] * ih * escala;          // topo do produto em y (px)
             else if (e.produto_base !== undefined) y = e.produto_base - cx[3] * ih * escala;     // base do produto em y (px)
             else y = H / 2 - ((cx[1] + cx[3]) / 2) * ih * escala;
@@ -258,7 +262,7 @@
     function bloco(doc, L, idx, b, nomePost) {
         var itens = [], cursor = 0, i, alinhar = b.alinhar || 'esquerda';
         var xRef = (b.x !== undefined) ? b.x : (alinhar === 'centro' ? W / 2 : (alinhar === 'direita' ? W - 90 : 90));
-        var txs = b.textos || [], topoTinta = null, baseTinta = null, tintaEsq = null, tintaDir = null;
+        var txs = b.textos || [], topoTinta = null, baseTinta = null, tintaEsq = null, tintaDir = null, ultimaBase = null;
         for (i = 0; i < txs.length; i++) {
             var t = txs[i], c = criarTexto(L, t), tf = c.tf, tb = tinta(tf);
             // espaço óptico (usuário, 2026-12-06): linha pequena ACIMA de linha grande parece mais longe - aproximar;
@@ -286,7 +290,15 @@
             var tb2 = tinta(tf);
             var dx2 = (alinhar === 'centro') ? (xRef - (tb2[0] + tb2[2]) / 2) : ((alinhar === 'direita') ? (xRef - tb2[2]) : (xRef - tb2[0]));
             tf.translate(dx2, -(cursor + esp) - tb2[1]);
+            // v2.0: mesmo tamanho da linha anterior (e sem "espaco" nem traço entre elas) = base a base igual ao tamanho
+            var tamAnt = (i > 0) ? (txs[i - 1].tamanho || 52) : 0, tamAt = t.tamanho || 52;
+            if (i > 0 && t.espaco === undefined && !t.traco_acima && ultimaBase !== null &&
+                Math.abs(tamAt - tamAnt) <= PAD.mesmo_tamanho_tol * Math.max(tamAt, tamAnt)) {
+                tf.translate(0, -(ultimaBase + tamAt) - tf.anchor[1]);
+                var tbB = tinta(tf); esp = (-tbB[1]) - cursor;
+            }
             var tb3 = tinta(tf), alt = tb3[1] - tb3[3];
+            try { ultimaBase = -tf.anchor[1] + (tf.paragraphs.length - 1) * tamAt * (t.entrelinha || PAD.entrelinha); } catch (eB) { ultimaBase = null; }
             if (tintaEsq === null || tb3[0] < tintaEsq) tintaEsq = tb3[0];
             if (tintaDir === null || tb3[2] > tintaDir) tintaDir = tb3[2];
             if (topoTinta === null) topoTinta = cursor + esp;
