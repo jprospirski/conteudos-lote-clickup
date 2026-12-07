@@ -34,6 +34,8 @@ Ver o `Platform` do ambiente (`win32` = Windows, `darwin` = macOS) e usar em tod
 | Illustrator responde? | `Get-Process Illustrator \| Select Responding, MainWindowTitle` | `osascript -e 'with timeout of 15 seconds' -e 'tell application id "com.adobe.illustrator" to get version' -e 'end timeout'` (erro `-1712` = travado) |
 | Estrutura de um `.ai` | `inspecionar.ps1 -Arquivo ... -Saida ...` | `inspecionar.sh --arquivo ... --saida ...` |
 | Medir textos de finais | `medir_textos.jsx` via `DoJavaScript` | `medir_textos.sh --saida ... <arquivos>` |
+| Imagem com IA | `gerar_imagem.ps1 -Verificar` / `-PromptArquivo ...` | `python3 scripts/gerar_imagem.py --verificar` / `--prompt-arquivo ...` |
+| Página de revisão | `montar_revisao.ps1 -Config ...` | `python3 scripts/montar_revisao.py --config ... --saida ...` |
 
 **macOS — raiz do Drive:** não fixar o caminho. Localizar com `find ~/Library/CloudStorage/GoogleDrive-*/"Meu Drive" -maxdepth 2 -type d -name "02. Clientes" -path "*Ampliar Digital*"`, ignorar montagens antigas (`GoogleDrive-<conta> (data)`) e usar o caminho exatamente como o `find` devolveu — a pasta pode se chamar `Ampliar Digital ` com espaço no final. Os nomes vêm em Unicode decomposto (NFD): normalizar antes de comparar com nomes do ClickUp. Todo caminho `G:\Meu Drive\...` deste arquivo, das referências e dos aprendizados vale no Mac trocando a raiz. No JSON, os caminhos começam com `/Users/<usuário>/Library/CloudStorage/...`.
 
@@ -82,7 +84,7 @@ G:\Meu Drive\Ampliar Digital\02. Clientes\<Cliente>\03 - Editáveis Conteúdos\<
 
 ## 2A. Imagem com IA (Codex + plano do ChatGPT)
 
-A imagem é gerada pelo **Codex instalado no computador, logado com a conta do ChatGPT** — consome os limites do plano, **nunca API key**. O modelo de texto `gpt-6.1-terra` (esforço `low`) só repassa o pedido e as referências ao gerador de imagem (`image_gen`), numa única chamada, sem reescrever. A qualidade vem do gerador, não do modelo de texto. **Economia (2026-12-07):** com `gpt-6.2-astra` e 4 idas e voltas, cada imagem gastava 120–250 mil tokens e oito lotes em paralelo esgotaram ~95% da janela de 5 horas do ChatGPT. Por isso: uma geração por vez por agente, **no máximo 2 tentativas por imagem**, e IA só quando o card pede ou quando não há foto real que sirva (reaproveitar imagens de IA já aprovadas). O `.ia.txt` registra os tokens de cada geração. Tudo passa pelo script fixo `scripts/gerar_imagem.ps1`; não chamar o Codex de outro jeito e não escrever script avulso. **Por enquanto só Windows**; no macOS a imagem com IA fica em quadro verde.
+A imagem é gerada pelo **Codex instalado no computador, logado com a conta do ChatGPT** — consome os limites do plano, **nunca API key**. O modelo de texto `gpt-6.1-terra` (esforço `low`) só repassa o pedido e as referências ao gerador de imagem (`image_gen`), numa única chamada, sem reescrever. A qualidade vem do gerador, não do modelo de texto. **Economia (2026-12-07):** com `gpt-6.2-astra` e 4 idas e voltas, cada imagem gastava 120–250 mil tokens e oito lotes em paralelo esgotaram ~95% da janela de 5 horas do ChatGPT. Por isso: uma geração por vez por agente, **no máximo 2 tentativas por imagem**, e IA só quando o card pede ou quando não há foto real que sirva (reaproveitar imagens de IA já aprovadas). O `.ia.txt` registra os tokens de cada geração. Tudo passa pelo script fixo `scripts/gerar_imagem.ps1` (Windows) ou `scripts/gerar_imagem.py` (macOS: `python3 scripts/gerar_imagem.py`, mesmas opções em minúsculas com hífen — `--verificar`, `--prompt-arquivo`, `--referencias`, `--proporcao`, `--tamanho`, `--saida`); não chamar o Codex de outro jeito e não escrever script avulso. No Mac o Codex é o embutido no app ChatGPT (`/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`).
 
 ### Verificação antes de gerar (obrigatória, em todo lote que tenha imagem com IA)
 
@@ -342,7 +344,8 @@ Quando `aprendizados.md` passar de ~200 linhas, consolidar: juntar itens repetid
 ├── scripts/enviar_clickup.ps1    anexa os PNG do lote aos subcards pela API, com o token pessoal do usuário (fora do git) — só Windows
 ├── scripts/inspecionar.ps1 / .sh + inspecionar_ai.jsx   estrutura de um .ai (somente leitura)
 ├── scripts/medir_textos.jsx + medir_textos.sh   posição real dos textos de um final (somente leitura)
-├── scripts/gerar_imagem.ps1      imagem com IA pelo Codex + plano do ChatGPT (verifica a conexão, gera, registra) — só Windows
+├── scripts/gerar_imagem.ps1 / .py   imagem com IA pelo Codex + plano do ChatGPT (verifica a conexão, gera, registra) — Windows / macOS
+├── scripts/montar_revisao.ps1 / .py + revisao_modelo.html   página única de revisão — Windows / multiplataforma
 ├── scripts/guia_perspectiva.ps1  guia em blocos (cabeceira, colchão, parede, piso) para a IA acertar a posição da cama — só Windows
 ├── scripts/_ai.sh                funções comuns dos executores do macOS
 └── lotes/                        JSON de cada lote + relatorio_conteudos.txt (fora do git)
@@ -357,7 +360,6 @@ Drive: .../_Materiais Gerais - Anjos/ID Anjos/_Skill conteúdos em lote/
 
 ## 9. Fora do escopo por enquanto
 
-- Imagem com IA no macOS (quadro verde no lugar) — o executor do Codex só existe para Windows.
 - Reels, stories e campanhas com preço (campanhas: skill `campanha-lote-clickup`).
 - Texto atrás do produto (máscara de silhueta), cartão de vidro com desfoque, ícones: ajuste manual do designer; avisar no relatório quando o briefing pedir.
 
@@ -366,6 +368,6 @@ Drive: .../_Materiais Gerais - Anjos/ID Anjos/_Skill conteúdos em lote/
 Uma página só para todos os lotes da rodada (um ou vários clientes). As prévias continuam no Drive de cada cliente (`-Previa "<pasta do mês>\_Revisão"`); a página fica na **pasta do projeto**, fora do Drive, e aponta para elas.
 
 1. Gravar `<pasta do projeto>\Revisão - <rodada>\revisao.json` (UTF-8): `titulo`, `saida` e, por lote, `titulo`, `card`, `pasta` (a `_Revisão` do cliente), `json` (o lote), `notas` (observações do lote) e `notas_posts` (por número de post: o que o revisor vai notar — onde a referência não foi seguida, imagem com IA, foto que faltou, dúvida). Essas notas são as mesmas do relatório do lote: escrevê-las aqui, não só na conversa.
-2. `powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\montar_revisao.ps1" -Config "<...>\revisao.json"` grava `revisao.html` ao lado (modelo: `scripts/revisao_modelo.html`). As imagens `referencia*` de `assets` aparecem ao lado das artes.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\montar_revisao.ps1" -Config "<...>\revisao.json"` (macOS ou config vindo de outro computador: `python3 scripts/montar_revisao.py --config "<...>/revisao.json" --saida "<pasta do projeto>/Revisão - <rodada>"`, que traduz os caminhos para a raiz local) grava `revisao.html` ao lado (modelo: `scripts/revisao_modelo.html`). As imagens `referencia*` de `assets` aparecem ao lado das artes.
 3. Rodar de novo depois de cada rodada do gerador. O humano comenta por slide e clica em "Copiar correções"; o bloco colado traz cliente, card, subcard, post e slide. Aplicar tudo numa rodada por lote e gravar cada correção em `aprendizados.md`. Arte sem comentário = aprovada.
 4. No fechamento (6A), apagar as pastas `_Revisão`.
