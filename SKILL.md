@@ -46,6 +46,10 @@ Ver o `Platform` do ambiente (`win32` = Windows, `darwin` = macOS) e usar em tod
 
 ## 1. Ler o card
 
+**Caminho padrão (API, não gasta chamadas do MCP, que tem teto de 1.000 por dia):** `powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\ler_card.ps1" -Card <id> -Workspace <id do workspace> -Saida "<pasta temporária>" [-Baixar]` grava `card.md` (card + posts + comentários + lista de anexos) e, com `-Baixar`, os anexos por subcard. Ler do `card.md` só o Briefing design. Os passos abaixo pelo MCP valem quando não houver token (`%USERPROFILE%\.clickup\token.txt`).
+
+**Referência do Instagram trava o lote.** A skill não abre links do Instagram. Se o card de qualquer post traz um link `instagram.com` como referência e não há print dessa referência (anexo no card ou imagem `Referência*.png/jpg` em `assets` do post), **não gerar o lote**: parar logo após ler o card, listar os posts e links sem print e pedir os prints ao usuário. Só seguir quando todos chegarem, ou quando o usuário disser para um post específico que a referência pode ser ignorada. Print recebido é lido antes de diagramar, com o mesmo peso de uma referência anexada.
+
 Para o ID recebido:
 
 1. `clickup_get_task` com `include: ["subtasks", "description"]`. Cliente/unidade = nome do card e da lista; mês = campo "Mês referente" ou o `[MÊS]` do nome.
@@ -139,7 +143,9 @@ A imagem inaceitável é identificada na revisão do post e trocada manualmente 
 Seguir as referências e os padrões medidos em `aprendizados.md` seção 3. Resumo operacional:
 
 - **Negrito (Humanist Bold) dentro da frase** = destaque ao direcionamento do post: marcar com `*trecho*` as 1–3 palavras que dizem para onde o post aponta (o gancho do mês — é o maior critério —, a marca que assina a frase), nas linhas em Light — nunca na linha em Classy. Pode haver mais de um destaque na frase, sem exagero; texto de apoio leva bold só quando o gancho está nele. Exemplos aprovados e o que ficou sem bold: `aprendizados.md`, "Quando aplicar negrito". Assinatura fixa: `"Quem *sente*, sabe."`. Mostrar os destaques na prévia.
-- **Espaço entre linhas**: não passar `"espaco"` nos títulos — o gerador (v1.8) aproxima sozinho a linha pequena que fica acima de uma grande (12 px), afasta a linha pequena que fica abaixo de uma grande (34 px) e mantém 24 px entre linhas de tamanho parecido.
+- **Espaço entre linhas**: não passar `"espaco"` nos títulos — o gerador (v1.9) aproxima sozinho a linha pequena que fica acima de uma grande (8 px), afasta a linha pequena que fica abaixo de uma grande (22 px) e mantém 14 px entre linhas de tamanho parecido (o usuário pediu linhas mais próximas em 07/12/2026). Texto de apoio logo abaixo do título: `"espaco": 30`. Traço dourado entre título e apoio: `"traco_acima": true` no texto de apoio.
+- **Negrito no gancho em toda arte**, título em Roman quando o apoio é Light, nome de produto sempre em Classy, texto nunca sobre a modelo, um detalhe dourado por arte: ver a revisão de 07/12/2026 em `aprendizados.md`.
+- **Logo**: `"logo": {"posicao": "topo"}` quando o conteúdo está todo na base; `"logo": {"arquivo": "<variação>", "largura", "x", "y"}` para outra variação (placa azul em fundo claro; só "Anjos" + unidade em Humanist Bold ao lado, sem logo no rodapé).
 - **Uma arte por post.** Segunda opção (`post NN vN opção B.ai`) só quando o humano pedir; não virar prática.
 - **Gradiente**: decidir a força pelo contraste do texto sobre a foto, slide a slide; na dúvida, mais escuro (referências em `aprendizados.md`).
 - Uma mensagem por peça. Quebrar a frase **por significado**: preparação em Humanist Light/Roman, resolução emocional ou nome de produto em Classy Vogue (uma vez por peça), maior.
@@ -270,7 +276,7 @@ Roda quando o usuário fecha o lote e pede o envio. Regras e histórico: `aprend
    Religa as fotos para `assets`, salva `post NN.ai` e exporta um PNG 1080×1350 por prancheta (`post NN.png`; carrossel: `post NN_Post NN — Slide N.png`). Não apaga nada. O destino não pode existir: renomear antes o `post NN.ai` antigo.
 4. **Conferir os PNG** contra as prévias aprovadas (folha de contato) e só então **limpar**: na raiz do post ficam `post NN.ai`, o(s) PNG e `assets`; versões antigas e fotos soltas saem.
 5. **ClickUp, pela conta do usuário.**
-   - **Anexos, todos de uma vez** (Windows): JSON `lotes/envio - <data>.json` com `{ "envios": [ { "task_id": "<subcard>", "arquivo": "<PNG>" } ] }` e
+   - **Anexos, todos de uma vez** (Windows): JSON `lotes/envio - <data>.json` com `{ "workspace_id": "<id do workspace>", "envios": [ { "task_id": "<subcard>", "arquivo": "<PNG>" } ] }` (sem `workspace_id` a API responde "Not found" em parte dos cards) e
      ```
      powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\enviar_clickup.ps1" -Verificar
      powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\enviar_clickup.ps1" -Json ".\lotes\envio - <data>.json"
@@ -351,3 +357,12 @@ Drive: .../_Materiais Gerais - Anjos/ID Anjos/_Skill conteúdos em lote/
 - Imagem com IA no macOS (quadro verde no lugar) — o executor do Codex só existe para Windows.
 - Reels, stories e campanhas com preço (campanhas: skill `campanha-lote-clickup`).
 - Texto atrás do produto (máscara de silhueta), cartão de vidro com desfoque, ícones: ajuste manual do designer; avisar no relatório quando o briefing pedir.
+
+## Revisão por página
+
+Uma página só para todos os lotes da rodada (um ou vários clientes). As prévias continuam no Drive de cada cliente (`-Previa "<pasta do mês>\_Revisão"`); a página fica na **pasta do projeto**, fora do Drive, e aponta para elas.
+
+1. Gravar `<pasta do projeto>\Revisão - <rodada>\revisao.json` (UTF-8): `titulo`, `saida` e, por lote, `titulo`, `card`, `pasta` (a `_Revisão` do cliente), `json` (o lote), `notas` (observações do lote) e `notas_posts` (por número de post: o que o revisor vai notar — onde a referência não foi seguida, imagem com IA, foto que faltou, dúvida). Essas notas são as mesmas do relatório do lote: escrevê-las aqui, não só na conversa.
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\montar_revisao.ps1" -Config "<...>\revisao.json"` grava `revisao.html` ao lado (modelo: `scripts/revisao_modelo.html`). As imagens `referencia*` de `assets` aparecem ao lado das artes.
+3. Rodar de novo depois de cada rodada do gerador. O humano comenta por slide e clica em "Copiar correções"; o bloco colado traz cliente, card, subcard, post e slide. Aplicar tudo numa rodada por lote e gravar cada correção em `aprendizados.md`. Arte sem comentário = aprovada.
+4. No fechamento (6A), apagar as pastas `_Revisão`.

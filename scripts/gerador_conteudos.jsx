@@ -3,7 +3,7 @@
 // Uso (via rodar_conteudos.ps1): $.global.CONTEUDO_AUTO = { json: 'C:/.../lote.json', previa: 'C:/.../previas' }; $.evalFile(este arquivo)
 // Resultado em $.global.CONTEUDO_AUTO_RESULT (texto).
 (function () {
-    var VERSAO = '1.8';
+    var VERSAO = '1.9';
     var AUTO = $.global.CONTEUDO_AUTO || {};
     var W = 1080, H = 1350, PASSO = 1200;
 
@@ -15,7 +15,8 @@
     };
     var CORES = { branco: [255, 255, 255], ouro: [210, 174, 109], azul: [0, 75, 105], preto: [0, 0, 0], neon: [57, 255, 20] };
     var PAD = {
-        entrelinha: 1.15, espaco_tinta: 24, sublinhado_dist: 12, sublinhado_esp: 3,
+        entrelinha: 1.08, espaco_tinta: 14, espaco_tinta_sobe: 8, espaco_tinta_desce: 22,   // v1.9: linhas mais próximas (revisão do usuário, 2026-12-07)
+         sublinhado_dist: 12, sublinhado_esp: 3,
         logo_largura: 230, logo_topo_base: 1240, logo_topo_topo: 41,
         grad: { topo: { altura: 540, opacidade: 72 }, base: { altura: 270, opacidade: 65 } },
         // ---- REGRAS PROVISÓRIAS (estudo ClickUp 2026, 2 clientes; aprendizados.md seção 11) ----
@@ -261,10 +262,18 @@
         for (i = 0; i < txs.length; i++) {
             var t = txs[i], c = criarTexto(L, t), tf = c.tf, tb = tinta(tf);
             // espaço óptico (usuário, 2026-12-06): linha pequena ACIMA de linha grande parece mais longe - aproximar;
-            // linha pequena ABAIXO de linha grande parece perto demais - afastar (v1.8)
+            // linha pequena ABAIXO de linha grande parece perto demais - afastar (v1.9)
             var desce = (i > 0) && ((txs[i - 1].tamanho || 52) >= 1.3 * (t.tamanho || 52));
             var sobe = (i > 0) && ((t.tamanho || 52) >= 1.3 * (txs[i - 1].tamanho || 52));
             var esp = (i === 0) ? 0 : ((t.espaco !== undefined) ? t.espaco : (sobe ? (PAD.espaco_tinta_sobe || 12) : (desce ? (PAD.espaco_tinta_desce || 34) : PAD.espaco_tinta)));
+            if (t.traco_acima && i > 0) {     // v1.9: traço dourado curto ENTRE duas linhas do bloco (separa título do apoio)
+                var ta = (typeof t.traco_acima === 'object') ? t.traco_acima : {};
+                var tad = (ta.dist !== undefined) ? ta.dist : PAD.traco_dist, tae = ta.espessura || PAD.traco_esp, tal = ta.largura || PAD.traco_largura;
+                var tax = (alinhar === 'centro') ? (xRef - tal / 2) : ((alinhar === 'direita') ? (xRef - tal) : xRef), tay = -(cursor + tad + tae / 2);
+                var trc = L.content.pathItems.add(); trc.setEntirePath([[tax, tay], [tax + tal, tay]]);
+                trc.filled = false; trc.stroked = true; trc.strokeWidth = tae; trc.strokeColor = rgb(ta.cor || 'ouro'); trc.name = 'Traço dourado';
+                itens.push(trc); cursor += tad + tae; esp = tad;
+            }
             // horizontal: alinha a TINTA ao x de referência
             var dx = (alinhar === 'centro') ? (xRef - (tb[0] + tb[2]) / 2) : ((alinhar === 'direita') ? (xRef - tb[2]) : (xRef - tb[0]));
             // vertical provisório: topo da tinta em "cursor + esp" (medido a partir de y=0)
@@ -373,7 +382,7 @@
                 if (bl[j].traco) ouro++;
                 for (k = 0; k < (bl[j].textos || []).length; k++) {
                     var t = bl[j].textos[k];
-                    if (t.sublinhado || t.cor === 'ouro' || t.destaque_cor === 'ouro') ouro++;
+                    if (t.sublinhado || t.traco_acima || t.cor === 'ouro' || t.destaque_cor === 'ouro') ouro++;
                 }
             }
             for (j = 0; j < el.length; j++) if (!el[j].cor || el[j].cor === 'ouro') ouro++;
@@ -395,6 +404,9 @@
         } else if (e.tipo === 'ponto') {
             var d = e.d || 12; it = alvo.pathItems.ellipse(AY(e.y - d / 2), AX(idx, e.x - d / 2), d, d);
             it.stroked = false; it.filled = true; it.fillColor = rgb(e.cor || 'ouro');
+        } else if (e.tipo === 'poligono') {     // v1.9: forma fechada por pontos [[x,y],...] (rabinho de balão, ícone simples)
+            var pts = [], q; for (q = 0; q < e.pontos.length; q++) pts.push([AX(idx, e.pontos[q][0]), AY(e.pontos[q][1])]);
+            it = alvo.pathItems.add(); it.setEntirePath(pts); it.closed = true; it.stroked = false; it.filled = true; it.fillColor = rgb(e.cor || 'ouro');
         } else { rel.avisos.push('elemento desconhecido: ' + e.tipo); return; }
         if (e.opacidade !== undefined) it.opacity = e.opacidade;
         it.name = e.nome || e.tipo;
@@ -403,8 +415,9 @@
     // ---------- logo ----------
     function x0logo(cfg, lw) { return (cfg.x !== undefined) ? cfg.x : (W - lw) / 2; }
     function logo(doc, L, idx, caminho, cfg) {
-        if (cfg === false || !caminho) return;
+        if (cfg === false || (!caminho && !(cfg && cfg.arquivo))) return;
         cfg = cfg || {};
+        if (cfg.arquivo) caminho = cfg.arquivo;     // v1.9: variação da logo por slide (ex.: só 'Anjos', para compor com o nome da unidade)
         var pi = L['Logo oficial'].placedItems.add(); pi.file = new File(caminho);
         var lw = cfg.largura || PAD.logo_largura, k = lw / pi.width;
         pi.width = lw; pi.height = pi.height * k;

@@ -3,7 +3,7 @@
 # Uso:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\enviar_clickup.ps1 -Verificar
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\enviar_clickup.ps1 -Json ".\lotes\envio - <data>.json"
-# JSON: { "envios": [ { "task_id": "17txe6ym6a8", "arquivo": "G:/.../post 01.png" } ] }
+# JSON: { "workspace_id": "9007112267", "envios": [ { "task_id": "17txe6ym6a8", "arquivo": "G:/.../post 01.png" } ] }
 # Token: variavel de ambiente CLICKUP_TOKEN ou o arquivo %USERPROFILE%\.clickup\token.txt (uma linha, pk_...).
 # O token NUNCA entra na pasta da skill (repositorio publico) nem aparece na saida.
 # Saida: uma linha por arquivo e "<json> - resultado.json" com task_id, arquivo, nome e url de cada anexo
@@ -45,6 +45,9 @@ if (-not $Json) { Write-Output "STATUS: ERRO - informe -Json ou -Verificar"; exi
 $caminhoJson = (Resolve-Path -LiteralPath $Json).Path
 $lote = Get-Content -LiteralPath $caminhoJson -Raw -Encoding UTF8 | ConvertFrom-Json
 $feitos = @{}
+# sem o workspace a API responde "Not found" (SHARD_006) em parte dos cards: "workspace_id" no JSON vira ?team_id=
+$sufixoWs = ""
+if ($lote.workspace_id) { $sufixoWs = "?team_id=" + $lote.workspace_id }
 if ($Pular -and (Test-Path -LiteralPath $Pular)) {
     foreach ($r in (Get-Content -LiteralPath $Pular -Raw -Encoding UTF8 | ConvertFrom-Json)) { if ($r.url) { $feitos[$r.task_id + "|" + $r.arquivo] = $r } }
 }
@@ -70,7 +73,7 @@ try {
         $nomeForm = $nomeAnexo -replace '"', "'"
         $argsCurl = @("-s", "-S", "-X", "POST", "-H", ("Authorization: " + $token),
             "-F", ("attachment=@" + $copia + ";filename=`"" + $nomeForm + "`""),
-            ("https://api.clickup.com/api/v2/task/" + $e.task_id + "/attachment"))
+            ("https://api.clickup.com/api/v2/task/" + $e.task_id + "/attachment" + $sufixoWs))
         $bruto = & curl.exe @argsCurl 2>&1 | Out-String
         $resp = $null
         try { $resp = $bruto | ConvertFrom-Json } catch {}

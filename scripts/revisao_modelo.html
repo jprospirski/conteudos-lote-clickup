@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão dos lotes</title>
+<style>
+  :root { --fundo:#f4f2ee; --cartao:#fff; --tinta:#1d2a30; --suave:#6b7780; --linha:#e2ddd4; --azul:#004b69; --ouro:#b8935a; --ok:#2e7d5b; --nota:#fbf6ea; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:70px; }
+  body { margin:0; background:var(--fundo); color:var(--tinta); font:15px/1.45 "Segoe UI", system-ui, sans-serif; padding-bottom:110px; }
+  header { padding:26px 32px 6px; max-width:1560px; margin:0 auto; }
+  header h1 { margin:0 0 4px; font-size:24px; font-weight:600; color:var(--azul); }
+  header p { margin:0; color:var(--suave); }
+  nav { position:sticky; top:0; z-index:5; background:var(--fundo); border-bottom:1px solid var(--linha); }
+  nav div { max-width:1560px; margin:0 auto; padding:10px 32px; display:flex; gap:10px; flex-wrap:wrap; }
+  nav a { text-decoration:none; color:var(--azul); background:#fff; border:1px solid var(--linha); border-radius:20px; padding:6px 14px; font-size:14px; }
+  nav a b { color:var(--ouro); font-weight:600; margin-left:6px; }
+  main { max-width:1560px; margin:0 auto; padding:4px 32px; }
+  .cliente { margin-top:34px; }
+  .cliente > h2 { margin:0; font-size:21px; font-weight:600; color:var(--azul); }
+  .cliente > .meta { color:var(--suave); font-size:13px; margin:2px 0 8px; }
+  .notas { background:var(--nota); border-left:3px solid var(--ouro); border-radius:0 6px 6px 0; padding:10px 14px; margin:10px 0 14px; font-size:14px; }
+  .notas strong { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--ouro); margin-bottom:4px; }
+  .notas ul { margin:0; padding-left:18px; }
+  .notas li { margin:3px 0; }
+  section.post { background:var(--cartao); border:1px solid var(--linha); border-radius:10px; padding:18px 22px; margin:14px 0; }
+  .post h3 { margin:0 0 2px; font-size:17px; font-weight:600; }
+  .post h3 span { color:var(--ouro); margin-right:6px; }
+  .post .id { font-size:12px; color:var(--suave); margin-bottom:6px; }
+  .slides { display:flex; gap:18px; overflow-x:auto; padding-bottom:6px; align-items:flex-start; }
+  .slide { flex:0 0 300px; }
+  .slide img { width:300px; height:375px; object-fit:cover; display:block; border-radius:6px; cursor:zoom-in; background:#ddd; border:2px solid transparent; }
+  .slide.tem img { border-color:var(--ouro); }
+  .slide.ref { flex-basis:210px; opacity:.95; }
+  .slide.ref img { width:210px; height:262px; border:1px dashed var(--suave); object-fit:contain; background:#eee; }
+  .rotulo { display:flex; justify-content:space-between; font-size:12px; color:var(--suave); margin:8px 2px 4px; text-transform:uppercase; letter-spacing:.04em; }
+  .rotulo b { color:var(--ok); font-weight:600; }
+  .slide.tem .rotulo b { color:var(--ouro); }
+  textarea { width:100%; border:1px solid var(--linha); border-radius:6px; padding:8px 10px; font:inherit; color:inherit; background:#fcfbf9; resize:vertical; }
+  textarea:focus { outline:2px solid var(--azul); outline-offset:-1px; background:#fff; }
+  .slide textarea { min-height:86px; }
+  .geral { margin-top:12px; }
+  .geral label { display:block; font-size:12px; color:var(--suave); text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+  .geral textarea { min-height:50px; }
+  footer { position:fixed; left:0; right:0; bottom:0; background:var(--azul); color:#fff; padding:12px 32px; display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; z-index:6; }
+  footer .conta { font-size:14px; opacity:.92; }
+  button { font:inherit; border:0; border-radius:6px; padding:10px 18px; cursor:pointer; }
+  #copiar { background:var(--ouro); color:#1d1608; font-weight:600; }
+  #limpar { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.45); }
+  #saida { display:none; width:100%; min-height:180px; margin-top:8px; color:#1d2a30; }
+  #zoom { position:fixed; inset:0; background:rgba(10,18,22,.92); display:none; align-items:center; justify-content:center; cursor:zoom-out; z-index:9; }
+  #zoom img { max-width:96vw; max-height:96vh; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo"></h1>
+  <p id="sub"></p>
+</header>
+<nav><div id="nav"></div></nav>
+<main id="lista"></main>
+<footer>
+  <div class="conta" id="conta"></div>
+  <div>
+    <button id="limpar" type="button">Limpar comentários</button>
+    <button id="copiar" type="button">Copiar correções</button>
+  </div>
+  <textarea id="saida" readonly></textarea>
+</footer>
+<div id="zoom"><img alt=""></div>
+<script>
+var DADOS = /*DADOS*/{"titulo":"","gerado":"","lotes":[]}/*FIM*/;
+var CHAVE = 'revisao:' + DADOS.titulo;
+var notas = {};
+try { notas = JSON.parse(localStorage.getItem(CHAVE) || '{}'); } catch (e) {}
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(notas)); } catch (e) {} }
+function el(tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; }
+function caixaNotas(titulo, itens) {
+  var c = el('div', 'notas'); c.appendChild(el('strong', '', titulo)); var u = el('ul');
+  itens.forEach(function (t) { u.appendChild(el('li', '', t)); }); c.appendChild(u); return c;
+}
+function abrir(src) { var z = document.getElementById('zoom'); z.firstChild.src = src; z.style.display = 'flex'; }
+
+document.title = 'Revisão — ' + DADOS.titulo;
+document.getElementById('titulo').textContent = 'Revisão — ' + DADOS.titulo;
+document.getElementById('sub').textContent = 'Prévia gerada em ' + DADOS.gerado + ' · arte sem comentário conta como aprovada · os comentários ficam salvos neste navegador · clique na arte para ampliar';
+
+var lista = document.getElementById('lista'), nav = document.getElementById('nav'), total = 0, contadores = [];
+DADOS.lotes.forEach(function (lt, li) {
+  var bloco = el('div', 'cliente'); bloco.id = 'lote' + li;
+  bloco.appendChild(el('h2', '', lt.titulo));
+  var artes = 0; lt.posts.forEach(function (p) { artes += p.slides.length; });
+  bloco.appendChild(el('div', 'meta', 'Card ' + lt.card + ' · ' + lt.posts.length + ' posts · ' + artes + ' artes'));
+  if (lt.notas && lt.notas.length) bloco.appendChild(caixaNotas('Sobre este lote', lt.notas));
+  var a = el('a', '', lt.titulo), ab = el('b'); a.href = '#lote' + li; a.appendChild(ab); nav.appendChild(a);
+  contadores.push({ lote: lt, b: ab, artes: artes });
+  lt.posts.forEach(function (p) {
+    var pid = lt.card + '/' + p.numero, s = el('section', 'post'), h = el('h3');
+    h.appendChild(el('span', '', 'Post ' + p.numero)); h.appendChild(document.createTextNode(p.titulo || '')); s.appendChild(h);
+    s.appendChild(el('div', 'id', 'subcard ' + (p.id || '—')));
+    if (p.notas && p.notas.length) s.appendChild(caixaNotas('O que você vai notar', p.notas));
+    var fila = el('div', 'slides');
+    p.slides.forEach(function (arq, i) {
+      total++;
+      var id = pid + '/' + (i + 1), d = el('div', 'slide'), img = el('img');
+      img.src = encodeURI(lt.base + '/' + arq) + '?v=' + encodeURIComponent(DADOS.gerado); img.alt = 'Post ' + p.numero + ' slide ' + (i + 1); img.loading = 'lazy';
+      img.onclick = function () { abrir(img.src); };
+      var r = el('div', 'rotulo'); r.appendChild(el('span', '', p.slides.length > 1 ? 'Slide ' + (i + 1) : 'Arte única')); var st = el('b'); r.appendChild(st);
+      var t = el('textarea'); t.placeholder = 'O que corrigir nesta arte e por quê'; t.value = notas[id] || '';
+      function pinta() { var tem = !!t.value.trim(); d.className = 'slide' + (tem ? ' tem' : ''); st.textContent = tem ? 'corrigir' : 'aprovado'; }
+      t.oninput = function () { notas[id] = t.value; salvar(); pinta(); conta(); };
+      pinta(); d.appendChild(img); d.appendChild(r); d.appendChild(t); fila.appendChild(d);
+    });
+    (p.refs || []).forEach(function (rf, i) {
+      var d = el('div', 'slide ref'), img = el('img'); img.src = encodeURI(rf); img.alt = 'Referência'; img.loading = 'lazy';
+      img.onclick = function () { abrir(img.src); };
+      var r = el('div', 'rotulo'); r.appendChild(el('span', '', 'Referência' + (p.refs.length > 1 ? ' ' + (i + 1) : '')));
+      d.appendChild(img); d.appendChild(r); fila.appendChild(d);
+    });
+    s.appendChild(fila);
+    var g = el('div', 'geral'), gid = pid + '/geral', gt = el('textarea');
+    g.appendChild(el('label', '', 'Comentário geral do post ' + p.numero));
+    gt.placeholder = 'Vale para o post inteiro (opcional)'; gt.value = notas[gid] || '';
+    gt.oninput = function () { notas[gid] = gt.value; salvar(); conta(); };
+    g.appendChild(gt); s.appendChild(g); bloco.appendChild(s);
+  });
+  lista.appendChild(bloco);
+});
+
+function um(t) { return t.trim().replace(/\s*\n\s*/g, ' / '); }
+function resumo() {
+  var L = ['CORREÇÕES — ' + DADOS.titulo + ' (prévia de ' + DADOS.gerado + ')'], n = 0, porLote = [];
+  DADOS.lotes.forEach(function (lt) {
+    var nl = 0, aprov = [], corpo = [];
+    lt.posts.forEach(function (p) {
+      var pid = lt.card + '/' + p.numero, linhas = [], ok = 0, g = (notas[pid + '/geral'] || '').trim();
+      if (g) linhas.push('- geral: ' + um(g));
+      p.slides.forEach(function (a, i) {
+        var c = (notas[pid + '/' + (i + 1)] || '').trim();
+        if (c) { linhas.push('- slide ' + (i + 1) + ' de ' + p.slides.length + ': ' + um(c)); nl++; } else ok++;
+      });
+      if (linhas.length) { corpo.push('Post ' + p.numero + ' [' + (p.id || '') + '] — ' + (p.titulo || '')); corpo = corpo.concat(linhas); }
+      if (ok && !g) aprov.push(p.numero + (p.slides.length > 1 && ok < p.slides.length ? ' (' + ok + ' de ' + p.slides.length + ')' : ''));
+    });
+    L.push(''); L.push('## ' + lt.titulo + ' — card ' + lt.card);
+    L = L.concat(corpo.length ? corpo : ['(sem correções)']);
+    L.push('Aprovados sem comentário: ' + (aprov.length ? 'Post ' + aprov.join(', ') : 'nenhum'));
+    n += nl; porLote.push(nl);
+  });
+  L.push(''); L.push('TOTAL: ' + (total - n) + ' de ' + total + ' artes aprovadas sem toque; ' + n + ' com correção.');
+  return { texto: L.join('\n'), n: n, porLote: porLote };
+}
+function conta() {
+  var r = resumo();
+  document.getElementById('conta').textContent = total + ' artes · ' + r.n + ' com correção · ' + (total - r.n) + ' aprovadas';
+  contadores.forEach(function (c, i) { c.b.textContent = r.porLote[i] ? r.porLote[i] + ' de ' + c.artes : '✓ ' + c.artes; });
+}
+conta();
+
+document.getElementById('zoom').onclick = function () { this.style.display = 'none'; };
+document.getElementById('copiar').onclick = function () {
+  var r = resumo(), b = this, cx = document.getElementById('saida');
+  function feito() { b.textContent = 'Copiado — cole na conversa'; setTimeout(function () { b.textContent = 'Copiar correções'; }, 2600); }
+  function manual() { cx.style.display = 'block'; cx.value = r.texto; cx.select(); try { if (document.execCommand('copy')) feito(); } catch (e) {} }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.texto).then(feito, manual); else manual();
+};
+document.getElementById('limpar').onclick = function () {
+  if (!confirm('Apagar todos os comentários desta revisão?')) return;
+  notas = {}; salvar(); location.reload();
+};
+</script>
+</body>
+</html>
