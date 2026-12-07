@@ -269,7 +269,15 @@ Roda quando o usuário fecha o lote e pede o envio. Regras e histórico: `aprend
    ```
    Religa as fotos para `assets`, salva `post NN.ai` e exporta um PNG 1080×1350 por prancheta (`post NN.png`; carrossel: `post NN_Post NN — Slide N.png`). Não apaga nada. O destino não pode existir: renomear antes o `post NN.ai` antigo.
 4. **Conferir os PNG** contra as prévias aprovadas (folha de contato) e só então **limpar**: na raiz do post ficam `post NN.ai`, o(s) PNG e `assets`; versões antigas e fotos soltas saem.
-5. **ClickUp, pela conta do usuário** (conexão `clickup-jp`; conferir com `clickup_get_user`): para cada PNG, `clickup_request_attachment_upload` no subcard do post + POST do arquivo (`curl`, de dentro da pasta do post); depois um comentário por subcard com `clickup_create_comment`: `Arte para revisão — Post NN` + `![nome](url do anexo)` de cada slide + os links. A imagem aparece aberta no comentário.
+5. **ClickUp, pela conta do usuário.**
+   - **Anexos, todos de uma vez** (Windows): JSON `lotes/envio - <data>.json` com `{ "envios": [ { "task_id": "<subcard>", "arquivo": "<PNG>" } ] }` e
+     ```
+     powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\enviar_clickup.ps1" -Verificar
+     powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\enviar_clickup.ps1" -Json ".\lotes\envio - <data>.json"
+     ```
+     Usa o token pessoal do usuário (`%USERPROFILE%\.clickup\token.txt` ou `CLICKUP_TOKEN`; nunca na pasta da skill, nunca na conversa). `-Verificar` mostra de quem é o token: conferir que é o usuário antes de enviar. As URLs dos anexos saem em `... - resultado.json`. Não repetir envio que deu certo (duplica o anexo); se falhar em parte, `-Pular "<resultado.json>"`.
+   - **Sem token** (`STATUS: SEM TOKEN`) ou no macOS: pela conexão `clickup-jp` (conferir com `clickup_get_user`) — `clickup_request_attachment_upload` por PNG + POST do arquivo. Funciona, mas é lento.
+   - **Comentário, sempre pela conexão `clickup-jp`**: um por subcard com `clickup_create_comment`: `Arte para revisão — Post NN` + `![nome](url do anexo)` de cada slide + os links. É assim que a imagem aparece aberta no comentário (pela API direta vira só link).
 6. **Status "revisão"** no card e nos subcards dos posts, numa chamada só: `clickup_execute_operator` `task.update_many` com `task_ids` e `status_label`.
 7. **Parar.** Não marcar o chefe de design: o usuário faz a leitura humana do card e do post no comentário.
 
@@ -322,6 +330,7 @@ Quando `aprendizados.md` passar de ~200 linhas, consolidar: juntar itens repetid
 ├── scripts/gerador_conteudos.jsx    gerador fixo (foto + máscara, gradientes, textos, elementos, logo, prévia)
 ├── scripts/rodar_conteudos.ps1 / .sh   executa o lote no Illustrator (Windows / macOS)
 ├── scripts/finalizar_posts.ps1 + finalizar_posts.jsx   fecha o lote aprovado: religa fotos para assets, salva post NN.ai, exporta PNG — só Windows
+├── scripts/enviar_clickup.ps1    anexa os PNG do lote aos subcards pela API, com o token pessoal do usuário (fora do git) — só Windows
 ├── scripts/inspecionar.ps1 / .sh + inspecionar_ai.jsx   estrutura de um .ai (somente leitura)
 ├── scripts/medir_textos.jsx + medir_textos.sh   posição real dos textos de um final (somente leitura)
 ├── scripts/gerar_imagem.ps1      imagem com IA pelo Codex + plano do ChatGPT (verifica a conexão, gera, registra) — só Windows
