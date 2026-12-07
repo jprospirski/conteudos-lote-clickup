@@ -80,7 +80,7 @@ G:\Meu Drive\Ampliar Digital\02. Clientes\<Cliente>\03 - Editáveis Conteúdos\<
 
 ## 2A. Imagem com IA (Codex + plano do ChatGPT)
 
-A imagem é gerada pelo **Codex instalado no computador, logado com a conta do ChatGPT** — consome os limites do plano, **nunca API key**. O modelo `gpt-6.2-astra` recebe o pedido, reescreve num prompt elaborado e chama o gerador de imagem (`image_gen`). Tudo passa pelo script fixo `scripts/gerar_imagem.ps1`; não chamar o Codex de outro jeito e não escrever script avulso. **Por enquanto só Windows**; no macOS a imagem com IA fica em quadro verde.
+A imagem é gerada pelo **Codex instalado no computador, logado com a conta do ChatGPT** — consome os limites do plano, **nunca API key**. O modelo de texto `gpt-6.1-terra` (esforço `low`) só repassa o pedido e as referências ao gerador de imagem (`image_gen`), numa única chamada, sem reescrever. A qualidade vem do gerador, não do modelo de texto. **Economia (2026-12-07):** com `gpt-6.2-astra` e 4 idas e voltas, cada imagem gastava 120–250 mil tokens e oito lotes em paralelo esgotaram ~95% da janela de 5 horas do ChatGPT. Por isso: uma geração por vez por agente, **no máximo 2 tentativas por imagem**, e IA só quando o card pede ou quando não há foto real que sirva (reaproveitar imagens de IA já aprovadas). O `.ia.txt` registra os tokens de cada geração. Tudo passa pelo script fixo `scripts/gerar_imagem.ps1`; não chamar o Codex de outro jeito e não escrever script avulso. **Por enquanto só Windows**; no macOS a imagem com IA fica em quadro verde.
 
 ### Verificação antes de gerar (obrigatória, em todo lote que tenha imagem com IA)
 

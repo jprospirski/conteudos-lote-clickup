@@ -18,7 +18,12 @@ param(
     [string]$PromptArquivo = "",
     [string[]]$Referencias = @(),
     [string]$Saida = "",
-    [string]$Modelo = "gpt-6.2-astra",
+    # 2026-12-07: modelo de texto economico. A qualidade da imagem vem do gerador (imagegen), nao do modelo de texto,
+    # que so repassa o pedido e as referencias. Astra + 4 idas e voltas gastavam ~120-250 mil tokens por imagem.
+    [string]$Modelo = "gpt-6.1-terra",
+    [string]$Esforco = "low",
+    [int]$LadoMaxRef = 2048,
+    [switch]$AnexarNoModelo,
     [string]$Proporcao = "4:5",
     [string]$Tamanho = "",
     [int]$TempoMaximo = 480,
@@ -112,35 +117,66 @@ foreach ($r in $refs) { if (-not (Test-Path -LiteralPath $r)) { Write-Output "ST
 
 $trabalho = Join-Path ([System.IO.Path]::GetTempPath()) ("conteudos-ia-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $trabalho | Out-Null
-$argRefs = ""; $listaRefs = ""; $n = 0
+$argRefs = ""; $listaRefs = ""; $n = 0; $caminhosRef = @()
 foreach ($r in $refs) {
     $n++
     $nome = "referencia_$n" + [System.IO.Path]::GetExtension($r).ToLower()
-    Copy-Item -LiteralPath $r -Destination (Join-Path $trabalho $nome)
-    $argRefs += " -i `"$(Join-Path $trabalho $nome)`""
+    $destRef = Join-Path $trabalho $nome
+    Copy-Item -LiteralPath $r -Destination $destRef
+    # referencia grande: reduz para no maximo $LadoMaxRef px no lado maior (menos tokens, mesma informacao)
+    try {
+        Add-Type -AssemblyName System.Drawing
+        $im = [System.Drawing.Image]::FromFile($destRef); $wR = $im.Width; $hR = $im.Height; $im.Dispose()
+        $ffR = Get-Command ffmpeg -ErrorAction SilentlyContinue
+        if ($ffR -and [math]::Max($wR, $hR) -gt $LadoMaxRef) {
+            $menor = Join-Path $trabalho ("menor_" + $nome)
+            $esc = if ($wR -ge $hR) { "scale=$($LadoMaxRef):-2" } else { "scale=-2:$($LadoMaxRef)" }
+            & $ffR.Source -hide_banner -loglevel error -y -i $destRef -vf "${esc}:flags=lanczos" -q:v 2 $menor
+            if (Test-Path -LiteralPath $menor) { Move-Item -LiteralPath $menor -Destination $destRef -Force }
+        }
+    } catch {}
+    if ($AnexarNoModelo) { $argRefs += " -i `"$destRef`"" }
+    $caminhosRef += ($destRef -replace '\\', '/')
     $listaRefs += "- imagem $n = $nome`n"
 }
 
-$pedido = "Gere UMA imagem com a ferramenta nativa de geracao de imagem do Codex (image_gen / habilidade imagegen). " +
+$refsJs = ($caminhosRef | ForEach-Object { '"' + $_ + '"' }) -join ', '
+$pedido = "Gere UMA imagem com a ferramenta nativa de geracao de imagem do Codex. Faca isso numa UNICA chamada exec, sem ler arquivos, " +
+    "sem abrir o SKILL.md da imagegen, sem listar pastas e sem copiar o resultado (o script recolhe a imagem sozinho):`n" +
+    "  await tools.image_gen__imagegen({referenced_image_paths: [$refsJs], transparent_background: false, prompt: <PROMPT>})`n" +
+    "<PROMPT> = o texto de 'Formato' + 'PEDIDO' abaixo, repassado como esta (pode traduzir para ingles; nao resuma, nao acrescente nem tire instrucoes). " +
+    "Depois da chamada, responda apenas: OK.`n`n" +
     "Nao escreva codigo, nao use script, nao use API key, nao peca confirmacao e nao faca perguntas.`n" +
     "Formato: vertical, proporcao $Proporcao, fotografia realista em alta qualidade. Sem texto, sem logotipo, sem marca d'agua, a menos que o pedido diga o contrario.`n"
 if ($n -gt 0) {
     $pedido += "`nForam anexadas $n imagem(ns) de referencia, nesta ordem:`n$listaRefs" +
-        "Use essas imagens como referencia visual direta na geracao (elas tambem estao nesta pasta com esses nomes), seguindo o papel que o pedido da a cada uma.`n"
+        "Essas imagens vao para o gerador em referenced_image_paths, na mesma ordem; o pedido diz o papel de cada uma.`n"
 }
 $pedido += "`nPEDIDO:`n$($Prompt.Trim())`n`n" +
-    "Ao terminar, copie o PNG gerado para esta pasta com o nome imagem.png e responda apenas: OK."
+    ""
 
 # ---------- 3. Geracao ----------
 $inicio = Get-Date
-$argumentos = "exec$argRefs -m $Modelo -s workspace-write --skip-git-repo-check -C `"$trabalho`" -o `"$(Join-Path $trabalho 'resposta.txt')`" -"
+$argumentos = "exec$argRefs -m $Modelo -c model_reasoning_effort=$Esforco -s workspace-write --skip-git-repo-check -C `"$trabalho`" -o `"$(Join-Path $trabalho 'resposta.txt')`" -"
 $r = Invoke-Codex $codex.Exe $argumentos $pedido $TempoMaximo $trabalho
 $segundos = [int]((Get-Date) - $inicio).TotalSeconds
 
 $imagem = Join-Path $trabalho "imagem.png"
+# sessao do PROPRIO job (a cujo cwd e a pasta de trabalho): evita pegar imagem ou registro de outra geracao simultanea
+$dia = Join-Path $pastaCodex ("sessions\" + $inicio.ToString("yyyy\\MM\\dd"))
+$log = $null; $sessao = ""
+foreach ($c in (Get-ChildItem -LiteralPath $dia -Filter "rollout-*.jsonl" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $inicio })) {
+    try {
+        $fsM = New-Object System.IO.FileStream($c.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        $srM = New-Object System.IO.StreamReader($fsM, $utf8); $primeira = $srM.ReadLine(); $srM.Close(); $fsM.Close()
+        $meta = (ConvertFrom-Json $primeira).payload
+        if ($meta.cwd -and ($meta.cwd.TrimEnd('\') -ieq $trabalho.TrimEnd('\'))) { $log = $c; $sessao = $meta.id; break }
+    } catch {}
+}
 if (-not (Test-Path -LiteralPath $imagem)) {
-    # o modelo gerou mas nao copiou: pega o PNG mais novo que o Codex gravou depois do inicio
-    $novo = Get-ChildItem -LiteralPath (Join-Path $pastaCodex "generated_images") -Recurse -Filter *.png -ErrorAction SilentlyContinue |
+    $pastaImgs = Join-Path $pastaCodex "generated_images"
+    if ($sessao -and (Test-Path -LiteralPath (Join-Path $pastaImgs $sessao))) { $pastaImgs = Join-Path $pastaImgs $sessao }
+    $novo = Get-ChildItem -LiteralPath $pastaImgs -Recurse -Filter *.png -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -ge $inicio } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($novo) { Copy-Item -LiteralPath $novo.FullName -Destination $imagem }
 }
@@ -185,10 +221,7 @@ if ($pastaSaida) { New-Item -ItemType Directory -Force -Path $pastaSaida | Out-N
 Copy-Item -LiteralPath $imagem -Destination $Saida -Force
 
 # ---------- 4. Registro (o que foi pedido e o que o modelo realmente enviou ao gerador) ----------
-$chamadas = @()
-$dia = Join-Path $pastaCodex ("sessions\" + $inicio.ToString("yyyy\\MM\\dd"))
-$log = Get-ChildItem -LiteralPath $dia -Filter "rollout-*.jsonl" -ErrorAction SilentlyContinue |
-    Where-Object { $_.LastWriteTime -ge $inicio } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$chamadas = @(); $tokens = ""
 if ($log) {
     try {
         $fs = New-Object System.IO.FileStream($log.FullName, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
@@ -197,13 +230,16 @@ if ($log) {
             if ($linha.Length -lt 200000 -and $linha -match "image_gen__imagegen" -and $linha -match '"custom_tool_call"') {
                 try { $chamadas += (ConvertFrom-Json $linha).payload.input } catch {}
             }
+            if ($linha.Length -lt 20000 -and $linha -match '"token_count"' -and $linha -match '"total_token_usage"') {
+                try { $u = (ConvertFrom-Json $linha).payload.info.total_token_usage; $tokens = "entrada $($u.input_tokens) (cache $($u.cached_input_tokens)), saida $($u.output_tokens)" } catch {}
+            }
         }
         $sr.Close(); $fs.Close()
     } catch {}
 }
 $registro = [System.IO.Path]::ChangeExtension($Saida, $null).TrimEnd(".") + ".ia.txt"
 $txt = "IMAGEM GERADA COM IA`n" +
-    "Data: $($inicio.ToString('yyyy-MM-dd HH:mm'))  |  Modelo: $Modelo  |  $($codex.Origem)  |  ${larg}x${alt} (gerador: $original)  |  $segundos s`n" +
+    "Data: $($inicio.ToString('yyyy-MM-dd HH:mm'))  |  Modelo: $Modelo ($Esforco)  |  Tokens: $tokens  |  $($codex.Origem)  |  ${larg}x${alt} (gerador: $original)  |  $segundos s`n" +
     "Arquivo: $Saida`n`nREFERENCIAS:`n" + $(if ($refs.Count) { ($refs | ForEach-Object { "- $_" }) -join "`n" } else { "(nenhuma)" }) +
     "`n`nPEDIDO (prompt da skill):`n$($Prompt.Trim())`n`nPROMPT ENVIADO AO GERADOR DE IMAGEM PELO MODELO:`n" +
     $(if ($chamadas.Count) { $chamadas -join "`n---`n" } else { "(nao foi possivel ler do registro do Codex)" }) +
@@ -214,6 +250,6 @@ Remove-Item -LiteralPath $trabalho -Recurse -Force -ErrorAction SilentlyContinue
 Write-Output "STATUS: OK"
 Write-Output "ARQUIVO: $Saida"
 Write-Output "DIMENSOES: ${larg}x${alt} ($kb KB)"
-Write-Output "TEMPO: $segundos s  |  chamadas ao gerador: $($chamadas.Count)"
+Write-Output "TEMPO: $segundos s  |  chamadas ao gerador: $($chamadas.Count)  |  tokens: $tokens"
 Write-Output "REGISTRO: $registro"
 exit 0
