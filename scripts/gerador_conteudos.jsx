@@ -3,7 +3,7 @@
 // Uso (via rodar_conteudos.ps1): $.global.CONTEUDO_AUTO = { json: 'C:/.../lote.json', previa: 'C:/.../previas' }; $.evalFile(este arquivo)
 // Resultado em $.global.CONTEUDO_AUTO_RESULT (texto).
 (function () {
-    var VERSAO = '1.4';
+    var VERSAO = '1.8';
     var AUTO = $.global.CONTEUDO_AUTO || {};
     var W = 1080, H = 1350, PASSO = 1200;
 
@@ -203,16 +203,18 @@
     }
 
     // ---------- textos ----------
-    // Marcação: *trecho* = destaque (fonte/cor de destaque). \n = quebra de linha dentro do mesmo texto.
+    // Marcação: *trecho* = destaque (fonte/cor de destaque). _trecho_ = segundo destaque (fonte "destaque2", padrão roman;
+    // v1.6, para "_Poltronas_ *Anjos*"). \n = quebra de linha dentro do mesmo texto.
     function parseMarcacao(txt) {
-        var limpo = '', faixas = [], dentro = false, ini = 0, i, ch;
+        var limpo = '', faixas = [], faixas2 = [], dentro = false, dentro2 = false, ini = 0, ini2 = 0, i, ch;
         txt = String(txt).replace(/\r\n/g, '\n').replace(/\n/g, '\r');
         for (i = 0; i < txt.length; i++) {
             ch = txt.charAt(i);
             if (ch === '*') { if (dentro) faixas.push([ini, limpo.length]); else ini = limpo.length; dentro = !dentro; }
+            else if (ch === '_') { if (dentro2) faixas2.push([ini2, limpo.length]); else ini2 = limpo.length; dentro2 = !dentro2; }
             else limpo += ch;
         }
-        return { texto: limpo, faixas: faixas };
+        return { texto: limpo, faixas: faixas, faixas2: faixas2 };
     }
     function criarTexto(L, t) {
         var m = parseMarcacao(t.texto), tam = t.tamanho || 52, tf = L.content.textFrames.add();
@@ -229,13 +231,17 @@
                 if (t.destaque_tamanho) ca.size = t.destaque_tamanho;
             }
         }
+        if (m.faixas2.length) {
+            var fd2 = fonte(t.destaque2 || 'roman'), i2, j2;
+            for (i2 = 0; i2 < m.faixas2.length; i2++) for (j2 = m.faixas2[i2][0]; j2 < m.faixas2[i2][1]; j2++) tf.characters[j2].characterAttributes.textFont = fd2;
+        }
         // conferir se a fonte foi mesmo aplicada (o Illustrator pode cair em Myriad sem avisar)
         // caractere sem glifo na fonte cai em Myriad sem avisar (ex.: a Classy Vogue não tem letras acentuadas)
         try {
-            var nb = nomeFonte(t.fonte || 'light'), nd = nomeFonte(t.destaque || 'bold'), ruins = '';
+            var nb = nomeFonte(t.fonte || 'light'), nd = nomeFonte(t.destaque || 'bold'), nd2 = nomeFonte(t.destaque2 || 'roman'), ruins = '';
             for (var q = 0; q < tf.characters.length; q++) {
                 var real = tf.characters[q].characterAttributes.textFont.name, chq = tf.characters[q].contents;
-                if (real !== nb && real !== nd && chq !== '\r' && chq !== ' ' && ruins.indexOf(chq) < 0) ruins += chq;
+                if (real !== nb && real !== nd && real !== nd2 && chq !== '\r' && chq !== ' ' && ruins.indexOf(chq) < 0) ruins += chq;
             }
             if (ruins) rel.avisos.push('GLIFO AUSENTE em "' + m.texto.replace(/\r/g, ' ').substr(0, 30) + '": [' + ruins + '] não existe na fonte e caiu em outra - tirar esse trecho da fonte ou trocar a fonte');
         } catch (e) { }
@@ -254,7 +260,11 @@
         var txs = b.textos || [], topoTinta = null, baseTinta = null, tintaEsq = null, tintaDir = null;
         for (i = 0; i < txs.length; i++) {
             var t = txs[i], c = criarTexto(L, t), tf = c.tf, tb = tinta(tf);
-            var esp = (i === 0) ? 0 : ((t.espaco !== undefined) ? t.espaco : PAD.espaco_tinta);
+            // espaço óptico (usuário, 2026-12-06): linha pequena ACIMA de linha grande parece mais longe - aproximar;
+            // linha pequena ABAIXO de linha grande parece perto demais - afastar (v1.8)
+            var desce = (i > 0) && ((txs[i - 1].tamanho || 52) >= 1.3 * (t.tamanho || 52));
+            var sobe = (i > 0) && ((t.tamanho || 52) >= 1.3 * (txs[i - 1].tamanho || 52));
+            var esp = (i === 0) ? 0 : ((t.espaco !== undefined) ? t.espaco : (sobe ? (PAD.espaco_tinta_sobe || 12) : (desce ? (PAD.espaco_tinta_desce || 34) : PAD.espaco_tinta)));
             // horizontal: alinha a TINTA ao x de referência
             var dx = (alinhar === 'centro') ? (xRef - (tb[0] + tb[2]) / 2) : ((alinhar === 'direita') ? (xRef - tb[2]) : (xRef - tb[0]));
             // vertical provisório: topo da tinta em "cursor + esp" (medido a partir de y=0)
@@ -324,9 +334,11 @@
 
     // ---------- conferências das REGRAS PROVISÓRIAS (estudo ClickUp 2026; aprendizados.md seção 11) ----------
     // Só avisam; não mudam a arte. "conferir": false no slide desliga (ex.: capa de ambiente, plano aberto de propósito).
+    // Desde a v1.5 (decisão do usuário, 2026-12-06): [regra provisória] = ajustar até sumir (P2, P9);
+    // [preferência] = sugestão, a falta não reprova (P1 tamanho do produto, P4 detalhe dourado).
     function conferir(s, idx, total, nomePost, prod, caixas) {
         if (s.conferir === false) return;
-        var onde = nomePost + ' slide ' + (idx + 1) + ': [regra provisória] ', i, j, k;
+        var base = nomePost + ' slide ' + (idx + 1) + ': ', onde = base + '[regra provisória] ', pref = base + '[preferência] ', i, j, k;
         if (prod) {
             var larg = (prod.x1 - prod.x0) / W;
             // mínimo por slide em enquadramento.produto_largura_min (ex.: poltrona inteira, sem sangrar: 0.77)
@@ -334,8 +346,18 @@
             var gl = PAD.guia_lado, gx0 = PAD.guia.x0, gy0 = PAD.guia.py0, tol = 4;
             if (!s.plano_aberto) {
                 if (prod.x0 < gx0 - tol || prod.x1 > gx0 + gl + tol || prod.y0 < gy0 - tol || prod.y1 > gy0 + gl + tol)
-                    rel.avisos.push(onde + 'produto passa da área do produto da guia, de ' + gl + 'x' + gl + ' px (produto: x ' + Math.round(prod.x0) + '-' + Math.round(prod.x1) + ', y ' + Math.round(prod.y0) + '-' + Math.round(prod.y1) + '; guia: x ' + gx0 + '-' + (gx0 + gl) + ', y ' + gy0 + '-' + (gy0 + gl) + ') - reduzir ou reposicionar; se a foto não deixa (close), expandir com IA');
-                else if (larg < lmin) rel.avisos.push(onde + 'produto ocupa ' + Math.round(larg * 100) + '% da largura (a guia permite ' + Math.round(gl / W * 100) + '%) - dá para aumentar');
+                    rel.avisos.push(pref + 'produto passa da área do produto da guia, de ' + gl + 'x' + gl + ' px (produto: x ' + Math.round(prod.x0) + '-' + Math.round(prod.x1) + ', y ' + Math.round(prod.y0) + '-' + Math.round(prod.y1) + '; guia: x ' + gx0 + '-' + (gx0 + gl) + ', y ' + gy0 + '-' + (gy0 + gl) + ') - reduzir ou reposicionar; close ou enquadramento intencional: "plano_aberto": true');
+                else if (larg < lmin) rel.avisos.push(pref + 'produto ocupa ' + Math.round(larg * 100) + '% da largura (a guia permite ' + Math.round(gl / W * 100) + '%) - dá para aumentar');
+            }
+            // P9: produto centralizado pede texto centralizado (um aviso por slide)
+            if (!s.plano_aberto && Math.abs((prod.x0 + prod.x1) / 2 - W / 2) <= 0.05 * W) {
+                var bs = s.blocos || [];
+                for (j = 0; j < bs.length; j++) {
+                    if ((bs[j].textos || []).length && (bs[j].alinhar || 'esquerda') !== 'centro') {
+                        rel.avisos.push(onde + 'produto centralizado e bloco "' + (bs[j].nome || (j + 1)) + '" alinhado à ' + (bs[j].alinhar || 'esquerda') + ' - padrão: texto centralizado ("alinhar": "centro")');
+                        break;
+                    }
+                }
             }
             for (i = 0; i < caixas.length; i++) {
                 var c = caixas[i];
@@ -355,8 +377,8 @@
                 }
             }
             for (j = 0; j < el.length; j++) if (!el[j].cor || el[j].cor === 'ouro') ouro++;
-            if (ouro === 0) rel.avisos.push(onde + 'nenhum detalhe dourado (padrão: um traço curto - "traco": true no bloco)');
-            else if (ouro > 1) rel.avisos.push(onde + ouro + ' detalhes dourados (padrão: um só por arte)');
+            if (ouro === 0) rel.avisos.push(pref + 'nenhum detalhe dourado (padrão: um traço curto - "traco": true no bloco)');
+            else if (ouro > 1) rel.avisos.push(pref + ouro + ' detalhes dourados (padrão: um só por arte)');
         }
     }
 

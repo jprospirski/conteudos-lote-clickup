@@ -138,6 +138,10 @@ A imagem inaceitável é identificada na revisão do post e trocada manualmente 
 
 Seguir as referências e os padrões medidos em `aprendizados.md` seção 3. Resumo operacional:
 
+- **Negrito (Humanist Bold) dentro da frase** = destaque ao direcionamento do post: marcar com `*trecho*` as 1–3 palavras que dizem para onde o post aponta (o gancho do mês — é o maior critério —, a marca que assina a frase), nas linhas em Light — nunca na linha em Classy. Pode haver mais de um destaque na frase, sem exagero; texto de apoio leva bold só quando o gancho está nele. Exemplos aprovados e o que ficou sem bold: `aprendizados.md`, "Quando aplicar negrito". Assinatura fixa: `"Quem *sente*, sabe."`. Mostrar os destaques na prévia.
+- **Espaço entre linhas**: não passar `"espaco"` nos títulos — o gerador (v1.8) aproxima sozinho a linha pequena que fica acima de uma grande (12 px), afasta a linha pequena que fica abaixo de uma grande (34 px) e mantém 24 px entre linhas de tamanho parecido.
+- **Uma arte por post.** Segunda opção (`post NN vN opção B.ai`) só quando o humano pedir; não virar prática.
+- **Gradiente**: decidir a força pelo contraste do texto sobre a foto, slide a slide; na dúvida, mais escuro (referências em `aprendizados.md`).
 - Uma mensagem por peça. Quebrar a frase **por significado**: preparação em Humanist Light/Roman, resolução emocional ou nome de produto em Classy Vogue (uma vez por peça), maior.
 - Texto no espaço negativo da foto: topo (y≈140) quando o alto da foto é parede/fundo; base (`"ancora": "base", "y": 1150`) quando o produto ocupa o alto. Alinhado à esquerda em x=90 ou centralizado quando o produto está no eixo.
 - Gradiente só onde há texto ou logo: topo 520–650 px / 70–80%; base 270 px / 65% só para a logo, 520–660 px / 80–84% quando há texto na base.
@@ -156,17 +160,22 @@ Prancheta 1080×1350. Referência visual: `guia illustrator.png` na pasta da ski
 | Elementos visuais | x 90–990; y 135–1215 (900×1080) | Textos e elementos |
 | Produto / informação relevante | x 90–990; y 225–1125 (900×900) | O produto centraliza e encaixa aqui |
 
-Ao montar o JSON: `y` dos blocos de texto entre 135 e 1215; produto com `enquadramento.produto` (o gerador encaixa na área de 900×900); não passar `y` para a logo. O gerador avisa o que sair da área; aviso de produto em close ou fora do centro da foto vai para o relatório com a sugestão de expandir a foto com IA.
+Ao montar o JSON: `y` dos blocos de texto entre 135 e 1215; produto com `enquadramento.produto` (o gerador encaixa na área de 900×900); não passar `y` para a logo. O gerador avisa o que sair da área; foto que já veio em close ou detalhe fica como veio, com `"plano_aberto": true` — não propor expansão com IA (usuário, 2026-12-05).
 
 ### Regras provisórias do estudo ClickUp 2026
 
-`aprendizados.md` seção 11 traz as regras tiradas do histórico de revisões (P1 a P6). **São provisórias**: valem como padrão da primeira geração, perdem para qualquer instrução humana e para as outras seções, e mudam de estado conforme o estudo dos demais clientes avança — ler o estado de cada uma antes de aplicar. O que elas pedem na diagramação:
+`aprendizados.md` seção 11 traz as regras tiradas do histórico de revisões (P1 a P9; estudo encerrado em 2026-12-06, 18 clientes). P1 (tamanho do produto) e P4 (detalhe dourado) são **preferência**: padrão da primeira geração, mas a falta não reprova. As demais **são provisórias**: valem como padrão da primeira geração, perdem para qualquer instrução humana e para as outras seções, e mudam de estado conforme o estudo dos demais clientes avança — ler o estado de cada uma antes de aplicar. O que elas pedem na diagramação:
 
 - **Medir o produto na foto**: ao olhar a miniatura (com grade de 10% ajuda: `ffmpeg -i foto -vf "scale=500:-2,drawgrid=w=iw/10:h=ih/10:t=1:c=red@0.6" mini.jpg`), anotar a caixa do produto principal em frações da foto e gravar em `enquadramento.produto = [x0, y0, x1, y1]`. Sem `zoom`, o gerador amplia o produto até ele preencher a guia central de 900×900 px sem passar dela (P1, corrigida pelo usuário em 2026-12-05); `produto_topo` ou `produto_base` (px) dizem onde ele fica na vertical.
 - **Texto fora do produto, 70 px de respiro** (P2): escolher `produto_topo`/`produto_base` e o tamanho do título para isso; o gerador confere e avisa.
 - **Um traço dourado** (P4): `"traco": true` no bloco de título da capa ou do estático.
 - Capa educativa/de ambiente e foto institucional: `"plano_aberto": true` no slide. Poltrona inteira: `"produto_largura_min": 0.77` e `"zoom": 1` no `enquadramento`.
-- Escolha de foto do colchão (P3), faixa de campanha (P5) e pílula em texto longo (P6): ver a seção 11.
+- **Foto de colchão** (P3): bordado e etiquetas inteiros, sem cobrir com texto nem cortar; o ângulo é livre (vista frontal é aceita).
+- **Nada alheio no quadro** (P7): escolher a foto mais limpa e enquadrar para tirar quadro, mesa, adesivo, fios, marca-d'água ou móvel de outra marca. Não retocar nem trocar a foto do card; se não der para tirar no enquadramento, dizer no relatório.
+- **Fato conferido** (P8): conferir nome do modelo e medidas em `medidas-colchoes.json` e na foto. A arte sai com o texto do card; divergência vai em uma linha na prévia.
+- **Produto centralizado, texto centralizado** (P9): `"alinhar": "centro"` nos blocos quando o produto está no centro; o gerador avisa.
+- **Tendências do cliente**: antes de diagramar, ler a entrada do cliente na seção 6 de `aprendizados.md` (IA aceita ou não, vista do colchão, capa).
+- Faixa de campanha (P5) e pílula em texto longo (P6): ver a seção 11.
 
 ## 4. Prévia para o humano (obrigatória)
 
@@ -212,10 +221,10 @@ Tudo em px a partir do canto superior esquerdo de cada prancheta (1080×1350).
 | `slides` | 1 = estático; mais de 1 = carrossel (pranchetas lado a lado, `Post NN — Slide N`) |
 | `foto` | caminho absoluto; `""` = quadro verde neon. Com `"foto_ia": true` + `"foto_nota"` o quadro sai nomeado `IMAGEM IA - PENDENTE: ...` |
 | `enquadramento` | `{zoom, foco_x, foco_y}`: preenche a prancheta (cover) × zoom, levando o ponto de foco (fração da foto) ao centro. Ou `{x, y, largura}` em frações da prancheta, copiado de um final aprovado. Ou `{produto: [x0, y0, x1, y1], produto_topo \| produto_base}` (regra provisória P1): caixa do produto em frações da foto; sem `zoom`, o produto é ampliado até encostar na guia central de 900×900 px, na largura ou na altura (`produto_largura` troca o alvo da largura; `padroes.guia_lado` o lado da guia), e centralizado, com o topo ou a base no y pedido (px). `produto` junto com `zoom` ou `{x, y, largura}` não muda o enquadramento, só liga as conferências; o gerador avisa quando o produto passa da guia; `produto_largura_min` troca o mínimo conferido. Nunca deixa filete vazio |
-| `plano_aberto`, `conferir` (no slide) | `"plano_aberto": true` = capa de ambiente/institucional, não cobra largura do produto. `"conferir": false` desliga os avisos `[regra provisória]` do slide |
+| `plano_aberto`, `conferir` (no slide) | `"plano_aberto": true` = capa de ambiente/institucional, não cobra largura do produto. `"conferir": false` desliga os avisos `[regra provisória]` e `[preferência]` do slide |
 | `gradientes` | lista de `{lado: "topo"|"base", altura, opacidade}`. Omitido = topo 540/72 + base 270/65. `[]` ou `false` = nenhum |
 | `blocos[]` | `alinhar` (`esquerda`/`centro`/`direita`), `x` (padrão 90 / 540 / 990), `y`, `ancora` (`topo` = y é o topo da tinta; `base` = y é a base; `centro`), `nome`, `traco` (`true` ou `{largura, espessura, dist, cor}`: traço dourado curto sob o bloco, alinhado como ele — regra provisória P4; padrão 116 × 3 px, 26 px abaixo da tinta) |
-| `textos[]` | um por linha/estilo, empilhados com 24 px entre as tintas. `texto` (`\n` quebra dentro do mesmo texto; `*trecho*` = destaque), `fonte` (`light`, `roman`, `bold`, `classy` ou nome PostScript), `tamanho`, `cor` (`branco`, `ouro`, `azul`, `#RRGGBB`), `destaque` (fonte do trecho, padrão `bold`), `destaque_cor`, `espaco` (px até a linha anterior), `entrelinha` (padrão 1,15), `sublinhado` (`true` ou `"trecho"` = linha dourada embaixo) |
+| `textos[]` | um por linha/estilo, empilhados com 24 px entre as tintas. `texto` (`\n` quebra dentro do mesmo texto; `*trecho*` = destaque; `_trecho_` = segundo destaque, fonte `destaque2`, padrão `roman`), `fonte` (`light`, `roman`, `bold`, `classy` ou nome PostScript), `tamanho`, `cor` (`branco`, `ouro`, `azul`, `#RRGGBB`), `destaque` (fonte do trecho, padrão `bold`), `destaque_cor`, `espaco` (px até a linha anterior), `entrelinha` (padrão 1,15), `sublinhado` (`true` ou `"trecho"` = linha dourada embaixo) |
 | `elementos[]` | `{tipo:"linha", x1,y1,x2,y2, cor, espessura}`, `{tipo:"retangulo", x,y,w,h, raio, cor, opacidade, contorno:{cor,espessura}, camada:"bg"}`, `{tipo:"ponto", x,y,d,cor}` |
 | `logo` (no slide) | omitido = Logo-02 centralizada na base (y=1240, 230 px); `{"posicao":"topo"}`; `false` = sem logo |
 | `incorporar_imagens` | padrão `false` (fotos vinculadas, arquivo leve). `true` se o arquivo for aberto fora do Drive |
@@ -244,7 +253,7 @@ bash ./scripts/rodar_conteudos.sh --json "./lotes/lote - <data>.json" --previa "
 - Saída: `STATUS`, `GERADOS`, `AVISOS`, `PENDÊNCIAS - NÃO GERADOS`, `ERROS NA GERAÇÃO`, `JÁ EXISTIAM`. Log em `lotes/relatorio_conteudos.txt`.
 - **Conferência em uma passada só:** as prévias (JPEG 540 px) saem na pasta temporária, nunca na pasta de produção. Juntar em folhas de contato (`ffmpeg ... hstack`; no Mac sem `ffmpeg`, ler as prévias uma a uma) e olhar uma vez. Não reabrir os `.ai` para conferir.
 - Tratar os `AVISOS` antes de entregar: `passa da margem lateral` / `invade a faixa da logo` → ajustar tamanho ou quebra no JSON; `GLIFO AUSENTE` → tirar o trecho da fonte; `GRADIENTE fora do esperado` → parar e investigar o gerador.
-- Avisos `[regra provisória]` (largura do produto, texto em cima ou perto do produto, detalhe dourado) são a **auto-revisão** das regras da seção 11 de `aprendizados.md`: ajustar o JSON e regerar o post até sumirem. Quando a foto não permite (close em que o produto ocupa o quadro todo), deixar e dizer no relatório qual aviso ficou e por quê — não esconder com `"conferir": false`.
+- Avisos `[regra provisória]` (texto em cima ou perto do produto, texto não centralizado com produto centralizado) são a **auto-revisão** das regras da seção 11 de `aprendizados.md`: ajustar o JSON e regerar o post até sumirem. Avisos `[preferência]` (tamanho do produto na guia, detalhe dourado) são sugestão: atender quando a foto e a intenção do post permitem; podem ficar, sem justificativa no relatório. Quando a foto não permite (close em que o produto ocupa o quadro todo), deixar e dizer no relatório qual aviso ficou e por quê — não esconder com `"conferir": false`.
 - Para corrigir um post: ajustar o JSON, apagar só aquele `.ai`, rodar de novo. **Registrar a causa em `aprendizados.md`** para o próximo lote já sair certo.
 - Relatar ao usuário: posts gerados com o caminho, **imagens geradas com IA (post, situação do banco, nº de tentativas) para ele conferir na revisão**, quadros verdes pendentes, o que ficou para ajuste manual e o que foi gravado nos aprendizados.
 

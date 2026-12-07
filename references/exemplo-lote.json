@@ -14,7 +14,7 @@
           "blocos": [
             { "nome": "Título", "alinhar": "centro", "y": 150, "textos": [
               { "texto": "Biancco.", "fonte": "classy", "tamanho": 160 },
-              { "texto": "Quem sente, sabe.", "fonte": "light", "tamanho": 52, "espaco": 30 }
+              { "texto": "Quem *sente*, sabe.", "fonte": "light", "tamanho": 52, "espaco": 30 }
             ] }
           ]
         }

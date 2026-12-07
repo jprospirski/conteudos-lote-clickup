@@ -6,6 +6,8 @@ Posicionar a Anjos como uma marca de conforto, bem-estar, design e afeto. Tratar
 
 Slogan: **Quem sente, sabe.**
 
+No slogan, a palavra **"sente"** vai sempre em Humanist 521 Bold; o resto da frase fica na Humanist Light. É uma jogada da marca, não uma escolha de layout: vale em qualquer peça em que a frase aparecer. No JSON do lote: `"texto": "Quem *sente*, sabe."` (destaque padrão = bold). Origem: usuário, revisão do lote Nova Mutum JAN, 2026-12-06.
+
 ## Tom de voz
 
 Escrever de forma envolvente, sofisticada, humana, sensorial, simples e cuidadosa. Usar primeira pessoa do plural quando a marca fala e “você” em comunicação direta.
