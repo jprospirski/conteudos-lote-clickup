@@ -5,6 +5,8 @@ description: Gera os posts de conteúdo (feed estático e carrossel) da Anjos Co
 
 # Conteúdos Anjos em lote: ClickUp → prévia → JSON → Illustrator (Windows e macOS)
 
+**Ao abrir a skill:** ler `pendencias/pendencias.md` na pasta da skill no Drive (a mesma do `aprendizados.md`) e retomar o que estiver em aberto antes de começar outra coisa. Ao deixar um lote parado (revisão, imagem pendente, dúvida), registrar ali.
+
 Fluxo: ID do card → ler posts, anexos e comentários → pasta no Drive → fotos em `assets` de cada post → **imagens com IA geradas e já aplicadas** → **prévia para o humano corrigir** → `lotes/lote - <data>.json` → `rodar_conteudos.ps1` (Windows) ou `rodar_conteudos.sh` (macOS) gera um `.ai` por post → relatar → **gravar o que foi aprendido**.
 
 O arquivo gerado é uma primeira versão dentro do padrão. O chefe de design ajusta e exporta. Quanto mais perto do padrão sair, menos ajuste — por isso a skill aprende com cada correção.
