@@ -282,6 +282,7 @@ Roda quando o usuário fecha o lote e pede o envio. Regras e histórico: `aprend
    Religa as fotos para `assets`, salva `post NN.ai` e exporta um PNG 1080×1350 por prancheta (`post NN.png`; carrossel: `post NN_Post NN — Slide N.png`). Não apaga nada. O destino não pode existir: renomear antes o `post NN.ai` antigo.
 4. **Conferir os PNG** contra as prévias aprovadas (folha de contato) e só então **limpar**: na raiz do post ficam `post NN.ai`, o(s) PNG e `assets`; versões antigas e fotos soltas saem.
 5. **ClickUp, pela conta do usuário.**
+   - **Antes da primeira ação que deixe registro (anexo, comentário, status, edição), dizer em qual conta ela vai sair** (`clickup_get_user` no MCP; `-Verificar` no token) **e esperar o "ok" do usuário.** Conta diferente da do usuário → parar e avisar. (Itu SP JAN, 08/12/2026: tudo saiu pela conta "André Coutinho" sem o usuário saber.)
    - **Anexos, todos de uma vez** (Windows): JSON `lotes/envio - <data>.json` com `{ "workspace_id": "<id do workspace>", "envios": [ { "task_id": "<subcard>", "arquivo": "<PNG>" } ] }` (sem `workspace_id` a API responde "Not found" em parte dos cards) e
      ```
      powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\enviar_clickup.ps1" -Verificar
