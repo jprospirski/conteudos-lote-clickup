@@ -3,7 +3,7 @@
 // Uso (via rodar_conteudos.ps1): $.global.CONTEUDO_AUTO = { json: 'C:/.../lote.json', previa: 'C:/.../previas' }; $.evalFile(este arquivo)
 // Resultado em $.global.CONTEUDO_AUTO_RESULT (texto).
 (function () {
-    var VERSAO = '2.0';
+    var VERSAO = '2.1';
     var AUTO = $.global.CONTEUDO_AUTO || {};
     var W = 1080, H = 1350, PASSO = 1200;
 
@@ -118,6 +118,29 @@
             r[nomes[i]] = l;
         }
         return r;
+    }
+
+    // Guias em todas as pranchetas (pedido do usuário, 2026-12-08): a camada de guias do post base só cobre a prancheta 1.
+    // Destranca a camada, copia o conteúdo dela para cada prancheta nova (mesmo deslocamento das pranchetas) e tranca de novo.
+    function copiarGuias(doc, n) {
+        if (n < 2) return;
+        var g = null, i, k, nomes = { guides: 1, guias: 1, guide: 1, guia: 1 };
+        for (i = 0; i < doc.layers.length; i++) if (nomes[String(doc.layers[i].name).toLowerCase()]) { g = doc.layers[i]; break; }
+        if (!g) { rel.avisos.push('sem camada de guias (guides) no post base: guias só na prancheta 1'); return; }
+        var tranc = g.locked, vis = g.visible, itens = [];
+        g.locked = false; g.visible = true;
+        for (k = 0; k < g.pageItems.length; k++) {
+            var it = g.pageItems[k], b = it.geometricBounds;
+            if (it.parent === g && b[0] < W && b[2] > 0) itens.push(it);   // só o que está na prancheta 1
+        }
+        for (i = 1; i < n; i++) for (k = 0; k < itens.length; k++) {
+            var lk = itens[k].locked, hd = itens[k].hidden;
+            itens[k].locked = false; itens[k].hidden = false;
+            var c = itens[k].duplicate(g, ElementPlacement.PLACEATEND);
+            c.translate(i * PASSO, 0);
+            c.locked = lk; c.hidden = hd; itens[k].locked = lk; itens[k].hidden = hd;
+        }
+        g.locked = tranc; g.visible = vis;
     }
 
     // ---------- fotografia ----------
@@ -482,6 +505,7 @@
                 if (i > 0) doc.artboards.add([i * PASSO, 0, i * PASSO + W, -H]);
                 doc.artboards[i].name = (n > 1) ? (nomePost + ' — Slide ' + (i + 1)) : nomePost;
             }
+            copiarGuias(doc, n);
             var logoArq = (post.logo !== undefined) ? post.logo : lote.logo;
             for (i = 0; i < n; i++) {
                 var s = post.slides[i], j;

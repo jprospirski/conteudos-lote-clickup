@@ -49,6 +49,9 @@
   #copiar { background:var(--ouro); color:#1d1608; font-weight:600; }
   #limpar { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.45); }
   #saida { display:none; width:100%; min-height:180px; margin-top:8px; color:#1d2a30; }
+  details.aprovados { margin:18px 0 6px; border:1px dashed var(--linha); border-radius:10px; padding:10px 16px; background:#faf9f6; }
+  details.aprovados > summary { cursor:pointer; color:var(--ok); font-weight:600; font-size:14px; }
+  details.aprovados section.post { opacity:.92; }
   #zoom { position:fixed; inset:0; background:rgba(10,18,22,.92); display:none; align-items:center; justify-content:center; cursor:zoom-out; z-index:9; }
   #zoom img { max-width:96vw; max-height:96vh; }
 </style>
@@ -87,44 +90,53 @@ document.getElementById('titulo').textContent = 'Revisão — ' + DADOS.titulo;
 document.getElementById('sub').textContent = 'Prévia gerada em ' + DADOS.gerado + ' · arte sem comentário conta como aprovada · os comentários ficam salvos neste navegador · clique na arte para ampliar';
 
 var lista = document.getElementById('lista'), nav = document.getElementById('nav'), total = 0, contadores = [];
+function montaPost(lt, p, destino) {
+  var pid = lt.card + '/' + p.numero, s = el('section', 'post' + (p.aprovado ? ' aprov' : '')), h = el('h3');
+  h.appendChild(el('span', '', 'Post ' + p.numero)); h.appendChild(document.createTextNode(p.titulo || '')); s.appendChild(h);
+  s.appendChild(el('div', 'id', 'subcard ' + (p.id || '—') + (p.aprovado ? ' · aprovado na rodada anterior' : '')));
+  if (p.notas && p.notas.length) s.appendChild(caixaNotas('O que você vai notar', p.notas));
+  var fila = el('div', 'slides');
+  p.slides.forEach(function (arq, i) {
+    if (!p.aprovado) total++;
+    var id = pid + '/' + (i + 1), d = el('div', 'slide'), img = el('img');
+    img.src = encodeURI(lt.base + '/' + arq) + '?v=' + encodeURIComponent(DADOS.gerado); img.alt = 'Post ' + p.numero + ' slide ' + (i + 1); img.loading = 'lazy';
+    img.onclick = function () { abrir(img.src); };
+    var r = el('div', 'rotulo'); r.appendChild(el('span', '', p.slides.length > 1 ? 'Slide ' + (i + 1) : 'Arte única')); var st = el('b'); r.appendChild(st);
+    var t = el('textarea'); t.placeholder = p.aprovado ? 'Só se quiser mexer de novo nesta arte' : 'O que corrigir nesta arte e por quê'; t.value = notas[id] || '';
+    function pinta() { var tem = !!t.value.trim(); d.className = 'slide' + (tem ? ' tem' : ''); st.textContent = tem ? 'corrigir' : 'aprovado'; }
+    t.oninput = function () { notas[id] = t.value; salvar(); pinta(); conta(); };
+    pinta(); d.appendChild(img); d.appendChild(r); d.appendChild(t); fila.appendChild(d);
+  });
+  (p.refs || []).forEach(function (rf, i) {
+    var d = el('div', 'slide ref'), img = el('img'); img.src = encodeURI(rf); img.alt = 'Referência'; img.loading = 'lazy';
+    img.onclick = function () { abrir(img.src); };
+    var r = el('div', 'rotulo'); r.appendChild(el('span', '', 'Referência' + (p.refs.length > 1 ? ' ' + (i + 1) : '')));
+    d.appendChild(img); d.appendChild(r); fila.appendChild(d);
+  });
+  s.appendChild(fila);
+  var g = el('div', 'geral'), gid = pid + '/geral', gt = el('textarea');
+  g.appendChild(el('label', '', 'Comentário geral do post ' + p.numero));
+  gt.placeholder = 'Vale para o post inteiro (opcional)'; gt.value = notas[gid] || '';
+  gt.oninput = function () { notas[gid] = gt.value; salvar(); conta(); };
+  g.appendChild(gt); s.appendChild(g); destino.appendChild(s);
+}
 DADOS.lotes.forEach(function (lt, li) {
   var bloco = el('div', 'cliente'); bloco.id = 'lote' + li;
   bloco.appendChild(el('h2', '', lt.titulo));
-  var artes = 0; lt.posts.forEach(function (p) { artes += p.slides.length; });
-  bloco.appendChild(el('div', 'meta', 'Card ' + lt.card + ' · ' + lt.posts.length + ' posts · ' + artes + ' artes'));
+  var ativos = lt.posts.filter(function (p) { return !p.aprovado; }), feitos = lt.posts.filter(function (p) { return p.aprovado; });
+  var artes = 0, artesOk = 0;
+  ativos.forEach(function (p) { artes += p.slides.length; }); feitos.forEach(function (p) { artesOk += p.slides.length; });
+  bloco.appendChild(el('div', 'meta', 'Card ' + lt.card + ' · ' + ativos.length + ' posts para revisar · ' + artes + ' artes' + (feitos.length ? ' · ' + feitos.length + ' já aprovados' : '')));
   if (lt.notas && lt.notas.length) bloco.appendChild(caixaNotas('Sobre este lote', lt.notas));
   var a = el('a', '', lt.titulo), ab = el('b'); a.href = '#lote' + li; a.appendChild(ab); nav.appendChild(a);
   contadores.push({ lote: lt, b: ab, artes: artes });
-  lt.posts.forEach(function (p) {
-    var pid = lt.card + '/' + p.numero, s = el('section', 'post'), h = el('h3');
-    h.appendChild(el('span', '', 'Post ' + p.numero)); h.appendChild(document.createTextNode(p.titulo || '')); s.appendChild(h);
-    s.appendChild(el('div', 'id', 'subcard ' + (p.id || '—')));
-    if (p.notas && p.notas.length) s.appendChild(caixaNotas('O que você vai notar', p.notas));
-    var fila = el('div', 'slides');
-    p.slides.forEach(function (arq, i) {
-      total++;
-      var id = pid + '/' + (i + 1), d = el('div', 'slide'), img = el('img');
-      img.src = encodeURI(lt.base + '/' + arq) + '?v=' + encodeURIComponent(DADOS.gerado); img.alt = 'Post ' + p.numero + ' slide ' + (i + 1); img.loading = 'lazy';
-      img.onclick = function () { abrir(img.src); };
-      var r = el('div', 'rotulo'); r.appendChild(el('span', '', p.slides.length > 1 ? 'Slide ' + (i + 1) : 'Arte única')); var st = el('b'); r.appendChild(st);
-      var t = el('textarea'); t.placeholder = 'O que corrigir nesta arte e por quê'; t.value = notas[id] || '';
-      function pinta() { var tem = !!t.value.trim(); d.className = 'slide' + (tem ? ' tem' : ''); st.textContent = tem ? 'corrigir' : 'aprovado'; }
-      t.oninput = function () { notas[id] = t.value; salvar(); pinta(); conta(); };
-      pinta(); d.appendChild(img); d.appendChild(r); d.appendChild(t); fila.appendChild(d);
-    });
-    (p.refs || []).forEach(function (rf, i) {
-      var d = el('div', 'slide ref'), img = el('img'); img.src = encodeURI(rf); img.alt = 'Referência'; img.loading = 'lazy';
-      img.onclick = function () { abrir(img.src); };
-      var r = el('div', 'rotulo'); r.appendChild(el('span', '', 'Referência' + (p.refs.length > 1 ? ' ' + (i + 1) : '')));
-      d.appendChild(img); d.appendChild(r); fila.appendChild(d);
-    });
-    s.appendChild(fila);
-    var g = el('div', 'geral'), gid = pid + '/geral', gt = el('textarea');
-    g.appendChild(el('label', '', 'Comentário geral do post ' + p.numero));
-    gt.placeholder = 'Vale para o post inteiro (opcional)'; gt.value = notas[gid] || '';
-    gt.oninput = function () { notas[gid] = gt.value; salvar(); conta(); };
-    g.appendChild(gt); s.appendChild(g); bloco.appendChild(s);
-  });
+  if (!ativos.length) bloco.appendChild(el('div', 'meta', 'Nada para revisar nesta rodada.'));
+  ativos.forEach(function (p) { montaPost(lt, p, bloco); });
+  if (feitos.length) {
+    var dt = el('details', 'aprovados'), sm = el('summary');
+    sm.textContent = 'Já aprovados na rodada anterior — Post ' + feitos.map(function (p) { return p.numero; }).join(', ') + ' (' + artesOk + ' artes) · clique para ver';
+    dt.appendChild(sm); feitos.forEach(function (p) { montaPost(lt, p, dt); }); bloco.appendChild(dt);
+  }
   lista.appendChild(bloco);
 });
 
@@ -132,29 +144,31 @@ function um(t) { return t.trim().replace(/\s*\n\s*/g, ' / '); }
 function resumo() {
   var L = ['CORREÇÕES — ' + DADOS.titulo + ' (prévia de ' + DADOS.gerado + ')'], n = 0, porLote = [];
   DADOS.lotes.forEach(function (lt) {
-    var nl = 0, aprov = [], corpo = [];
+    var nl = 0, aprov = [], antes = [], corpo = [];
     lt.posts.forEach(function (p) {
       var pid = lt.card + '/' + p.numero, linhas = [], ok = 0, g = (notas[pid + '/geral'] || '').trim();
       if (g) linhas.push('- geral: ' + um(g));
       p.slides.forEach(function (a, i) {
         var c = (notas[pid + '/' + (i + 1)] || '').trim();
-        if (c) { linhas.push('- slide ' + (i + 1) + ' de ' + p.slides.length + ': ' + um(c)); nl++; } else ok++;
+        if (c) { linhas.push('- slide ' + (i + 1) + ' de ' + p.slides.length + ': ' + um(c)); if (!p.aprovado) nl++; } else ok++;
       });
-      if (linhas.length) { corpo.push('Post ' + p.numero + ' [' + (p.id || '') + '] — ' + (p.titulo || '')); corpo = corpo.concat(linhas); }
+      if (linhas.length) { corpo.push('Post ' + p.numero + ' [' + (p.id || '') + '] — ' + (p.titulo || '') + (p.aprovado ? ' (já aprovado antes)' : '')); corpo = corpo.concat(linhas); }
+      if (p.aprovado) { if (!linhas.length) antes.push(p.numero); return; }
       if (ok && !g) aprov.push(p.numero + (p.slides.length > 1 && ok < p.slides.length ? ' (' + ok + ' de ' + p.slides.length + ')' : ''));
     });
     L.push(''); L.push('## ' + lt.titulo + ' — card ' + lt.card);
     L = L.concat(corpo.length ? corpo : ['(sem correções)']);
     L.push('Aprovados sem comentário: ' + (aprov.length ? 'Post ' + aprov.join(', ') : 'nenhum'));
+    if (antes.length) L.push('Já aprovados na rodada anterior: Post ' + antes.join(', '));
     n += nl; porLote.push(nl);
   });
-  L.push(''); L.push('TOTAL: ' + (total - n) + ' de ' + total + ' artes aprovadas sem toque; ' + n + ' com correção.');
+  L.push(''); L.push('TOTAL desta rodada: ' + (total - n) + ' de ' + total + ' artes aprovadas sem toque; ' + n + ' com correção.');
   return { texto: L.join('\n'), n: n, porLote: porLote };
 }
 function conta() {
   var r = resumo();
-  document.getElementById('conta').textContent = total + ' artes · ' + r.n + ' com correção · ' + (total - r.n) + ' aprovadas';
-  contadores.forEach(function (c, i) { c.b.textContent = r.porLote[i] ? r.porLote[i] + ' de ' + c.artes : '✓ ' + c.artes; });
+  document.getElementById('conta').textContent = total + ' artes nesta rodada · ' + r.n + ' com correção · ' + (total - r.n) + ' aprovadas';
+  contadores.forEach(function (c, i) { c.b.textContent = !c.artes ? '✓' : (r.porLote[i] ? r.porLote[i] + ' de ' + c.artes : '✓ ' + c.artes); });
 }
 conta();
 

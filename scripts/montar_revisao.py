@@ -115,7 +115,8 @@ def main():
                 refs = [url(os.path.join(ass, n)) for n in sorted(os.listdir(ass)) if chave(n).startswith("referencia")]
             np_ = (l.get("notas_posts") or {}).get(num) or []
             posts.append({"numero": num, "titulo": str(p.get("titulo", "")), "id": str(p.get("clickup_id", "")),
-                          "slides": slides, "refs": refs, "notas": list(np_)})
+                          "slides": slides, "refs": refs, "notas": list(np_),
+                          "aprovado": num in [str(x) for x in (l.get("aprovados") or [])]})
             total += len(slides)
         lotes.append({"titulo": l.get("titulo", ""), "card": l.get("card", ""), "base": url(pasta),
                       "notas": [x for x in (l.get("notas") or []) if x], "posts": posts})

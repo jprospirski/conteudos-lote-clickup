@@ -6,7 +6,10 @@
 #   { "titulo": "Lotes JAN", "saida": "C:/.../pasta do projeto/Revisao - Lotes JAN",
 #     "lotes": [ { "titulo": "Guaira JAN", "card": "17txe6yen5z", "pasta": "G:/.../01 JAN - Conteudos/_Revisao",
 #                  "json": "C:/.../lotes/lote - <data>.json",
-#                  "notas": [ "observacao do lote" ], "notas_posts": { "02": [ "o que o revisor vai notar neste post" ] } } ] }
+#                  "notas": [ "observacao do lote" ], "notas_posts": { "02": [ "o que o revisor vai notar neste post" ] },
+#                  "aprovados": [ "01", "03" ] } ] }
+# "aprovados" (opcional, rodada 2 em diante): posts ja aprovados numa rodada anterior. Vao para um bloco recolhido no fim do
+# cliente e nao entram na contagem da rodada; comentario feito neles continua saindo no "Copiar correcoes".
 # O humano comenta por slide e clica em "Copiar correcoes"; o bloco colado na conversa traz cliente, card, subcard, post e slide.
 param([Parameter(Mandatory = $true)][string]$Config)
 $ErrorActionPreference = "Stop"
@@ -32,7 +35,8 @@ foreach ($l in $cfg.lotes) {
         }
         if ($l.notas_posts -and $l.notas_posts.$n) { $np = @($l.notas_posts.$n) }
         $titulo = ""; $id = ""; if ($p) { $titulo = [string]$p.titulo; $id = [string]$p.clickup_id }
-        $posts += [ordered]@{ numero = $n; titulo = $titulo; id = $id; slides = @($grupos[$n]); refs = @($refs); notas = @($np) }
+        $aprov = (@($l.aprovados) | ForEach-Object { [string]$_ }) -contains $n
+        $posts += [ordered]@{ numero = $n; titulo = $titulo; id = $id; slides = @($grupos[$n]); refs = @($refs); notas = @($np); aprovado = $aprov }
         $totalArtes += $grupos[$n].Count
     }
     $lotes += [ordered]@{ titulo = [string]$l.titulo; card = [string]$l.card; base = ("file:///" + (($l.pasta -replace '\\', '/').TrimEnd('/'))); notas = @($l.notas | Where-Object { $_ }); posts = @($posts) }
