@@ -278,6 +278,7 @@ Roda quando o usuário fecha o lote e pede o envio. Regras e histórico: `aprend
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\finalizar_posts.ps1" -Json ".\lotes\finalizar - <data>.json"
    ```
+   macOS: `bash ./scripts/finalizar_posts.sh --json "./lotes/finalizar - <data>.json"`. Se o post já se chama `post NN.ai`, `origem` = `destino` (salva no lugar e exporta).
    Religa as fotos para `assets`, salva `post NN.ai` e exporta um PNG 1080×1350 por prancheta (`post NN.png`; carrossel: `post NN_Post NN — Slide N.png`). Não apaga nada. O destino não pode existir: renomear antes o `post NN.ai` antigo.
 4. **Conferir os PNG** contra as prévias aprovadas (folha de contato) e só então **limpar**: na raiz do post ficam `post NN.ai`, o(s) PNG e `assets`; versões antigas e fotos soltas saem.
 5. **ClickUp, pela conta do usuário.**
@@ -340,7 +341,7 @@ Quando `aprendizados.md` passar de ~200 linhas, consolidar: juntar itens repetid
 ├── references/                   regras da marca (portadas da ID Anjos) + exemplo-lote.json
 ├── scripts/gerador_conteudos.jsx    gerador fixo (foto + máscara, gradientes, textos, elementos, logo, prévia)
 ├── scripts/rodar_conteudos.ps1 / .sh   executa o lote no Illustrator (Windows / macOS)
-├── scripts/finalizar_posts.ps1 + finalizar_posts.jsx   fecha o lote aprovado: religa fotos para assets, salva post NN.ai, exporta PNG — só Windows
+├── scripts/finalizar_posts.ps1 / .sh + finalizar_posts.jsx   fecha o lote aprovado: religa fotos para assets, salva post NN.ai, exporta PNG — Windows / macOS
 ├── scripts/enviar_clickup.ps1    anexa os PNG do lote aos subcards pela API, com o token pessoal do usuário (fora do git) — só Windows
 ├── scripts/inspecionar.ps1 / .sh + inspecionar_ai.jsx   estrutura de um .ai (somente leitura)
 ├── scripts/medir_textos.jsx + medir_textos.sh   posição real dos textos de um final (somente leitura)
